@@ -1,0 +1,75 @@
+# INFINITO's iPhone app (webtilians/principiodelTodo, movil/ios), signed and sent to TestFlight from here, by hand
+# (Actions → iPhone (INFINITO) → Run workflow). The App Store Connect key and the distribution certificate are this
+# repository's (the ones ios.yml uses: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID, CERTIFICATE_PRIVATE_KEY),
+# and they serve every app of the team. GitHub does not let a secret be read back or copied, and webtilians is a
+# personal account, with no organization secrets to share between two repositories: so INFINITO is built here,
+# instead of copying them to principiodelTodo.
+#
+# It always builds principiodelTodo's master, which only its owner merges, never a branch or a pull request typed in by
+# hand: the signing secrets reach the code that is built. principiodelTodo tests every change to movil/ itself
+# (.github/workflows/ios-movil.yml there). The app's record in App Store Connect, with the bundle id
+# com.infinitomemory.app, is made by hand once.
+name: iPhone (INFINITO)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: infinito/movil/ios
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: webtilians/principiodelTodo
+          ref: master
+          path: infinito
+          persist-credentials: false
+      - name: Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] || { echo "::error::No hay Xcode 26 en este Mac de GitHub"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          git -C "$GITHUB_WORKSPACE/infinito" log -1 --format='INFINITO %h %s'
+      - name: Proyecto (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # As ios.yml signs DH Trails: the same certificate, and an App Store profile of INFINITO's own, made through the
+      # App Store Connect API the first time and reused after. The build number is this workflow's run number.
+      - name: Firmar y subir a TestFlight
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          fail() {
+            grep -iE "error|failed|no profiles|no signing|denied|not found|unable|invalid|exception" "$1" | head -25 |
+              while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+          for name in APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY APPLE_TEAM_ID; do
+            [ -n "${!name}" ] || { echo "::error::Falta un secreto ($name)"; exit 1; }
+          done
+          LOG="$RUNNER_TEMP/firma.log"
+          pipx install codemagic-cli-tools > "$LOG" 2>&1 || fail "$LOG"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD;/" INFINITO.xcodeproj/project.pbxproj
+          {
+            keychain initialize &&
+            app-store-connect fetch-signing-files com.infinitomemory.app --type IOS_APP_STORE --create &&
+            keychain add-certificates &&
+            xcode-project use-profiles --project INFINITO.xcodeproj &&
+            xcode-project build-ipa --project INFINITO.xcodeproj --scheme INFINITO --config Release &&
+            app-store-connect publish --path build/ios/ipa/INFINITO.ipa
+          } >> "$LOG" 2>&1 || fail "$LOG"
+          tail -5 "$LOG"
