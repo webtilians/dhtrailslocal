@@ -21,7 +21,7 @@ async function start() {
       const user = await shell.api.resetPassword(token, $('password').value);
       $('resetForm').hidden = true;
       shell.setUser(user);
-      feedback(T('Contraseña cambiada. Ya estás dentro: te llevamos a Entrenamiento…'), 'success');
+      feedback(T('Contraseña cambiada. Ya estás dentro: te llevamos a Mis bajadas…'), 'success');
       setTimeout(() => location.assign('./entrenamiento.html'), 1800);
     } catch (err) {
       feedback(err.message, 'error');

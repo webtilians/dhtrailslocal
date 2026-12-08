@@ -466,3 +466,44 @@ a.btn{text-decoration:none;text-align:center}a.btn.full{display:block}
 .social-grid .panel{margin-bottom:0!important}.groups-page #listView .social-grid{margin-bottom:18px}
 #friendsPanel .help{margin:10px 0 12px}
 @media(max-width:820px){.social-grid{grid-template-columns:1fr}}
+
+/* The menu (phase 2): five destinations along the top on a computer, in a bar fixed at the bottom on a phone
+   (also in the app); the rest in the account menu, opened from your name. */
+.navlinks a.nav-tab{display:inline-flex;align-items:center;gap:7px}
+.nav-icon{display:inline-flex;line-height:0}.nav-icon svg{width:18px;height:18px}
+.navlinks a.nav-tab.main{color:#fff;background:#128de4;border-color:#128de4}.navlinks a.nav-tab.main:hover{background:#31b4ff}
+.account{position:relative}
+.account-btn{display:inline-flex;align-items:center;gap:6px;max-width:230px;background:#10293f;border:1px solid #2e597f;border-radius:5px;color:#cfe6f8;padding:8px 12px;font:800 12px Inter,system-ui,sans-serif}
+.account-btn .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-btn .caret{color:#72caff;font-size:10px}
+.account-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1200;min-width:230px;background:#0c2133;border:1px solid #2e597f;border-radius:8px;padding:6px;display:flex;flex-direction:column;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.account-menu[hidden]{display:none}
+.account-menu>a,.account-menu>button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:5px;background:none;color:#dbeaf7;text-decoration:none;font:700 13px Inter,system-ui,sans-serif}
+.account-menu>a:hover,.account-menu>button:hover{background:#153b5a}.account-menu>a.selected{color:#72caff}
+.account-menu .menu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding:9px 12px 5px;border-top:1px solid var(--line);font-size:12px;color:#9fb6cc}
+.account-menu .menu-out{color:#ff929e}
+@media(max-width:900px){
+  body.has-tabbar{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  .nav{flex-wrap:nowrap;padding:8px 12px;gap:10px}.logo small{display:none}.logo strong{font-size:20px}.flag{font-size:22px}.account{margin-left:auto;gap:8px}
+  .nav .navlinks{position:fixed;left:0;right:0;bottom:0;z-index:1100;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#081625;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+  .nav .navlinks a.nav-tab{position:relative;flex-direction:column;justify-content:center;gap:3px;padding:7px 2px;border:0;border-radius:6px;font-size:10px;text-align:center;background:none}
+  .nav .navlinks a.nav-tab.selected{background:#10293f;color:#72caff}
+  .nav .navlinks a.nav-tab.main{color:#ff6275}.nav .navlinks a.nav-tab.main.selected{background:#2a1820}
+  .nav .navlinks .nav-icon svg{width:23px;height:23px}
+  .nav .navlinks .nav-badge{position:absolute;top:3px;left:calc(50% + 6px);margin:0}
+}
+/* Rankings: Récords · Torneo · Circuitos, tabs at the top of each of the three pages. */
+.subtabs{display:flex;gap:2px;margin:0 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+.subtabs a{padding:11px 16px;border-bottom:2px solid transparent;color:#9fb6cc;text-decoration:none;font:800 13px Inter,system-ui,sans-serif;white-space:nowrap}
+.subtabs a:hover{color:#dbeaf7}.subtabs a.selected{color:#fff;border-bottom-color:#2aa8ff}
+/* Phase 2: a one-line heading; the long explanation folds under «¿Cómo funciona?» */
+main .heading{margin-bottom:18px}
+main .heading h1{font-size:clamp(30px,3.2vw,44px);margin:0 0 4px}
+main .heading .lead{color:#c8d6e3;font-size:15px;line-height:1.5}
+details.how{margin-top:6px}
+details.how summary{cursor:pointer;color:#72caff;font-size:13px;font-weight:700;width:max-content;list-style-position:inside}
+details.how summary:hover{text-decoration:underline}
+details.how p{margin:8px 0 0;font-size:13.5px;color:#a4b9cd}
+@media(max-width:700px){main .heading h1{font-size:28px}main .heading .lead{font-size:14px}}
+/* Phase 2: the status line inside the card whose button it answers */
+.panel>.status.in-panel{margin:0 18px 18px}
+@media(max-width:900px){body.has-tabbar .status{scroll-margin-bottom:90px}}

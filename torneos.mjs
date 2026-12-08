@@ -119,7 +119,7 @@ $('newTournament').addEventListener('submit', async event => {
   try {
     const t = await shell.api.createTournament({name: $('tName').value, circuit_id: $('tCircuit').value,
       starts_on: $('tStart').value, ends_on: $('tEnd').value, min_match: Number($('tMatch').value) / 100});
-    say($('createFeedback'), T('Torneo «{name}» creado. Ya aparece en Time trial.', {name: t.name}), 'success');
+    say($('createFeedback'), T('Torneo «{name}» creado. Ya aparece en Rankings, en la pestaña Torneo.', {name: t.name}), 'success');
     await loadTournaments(); await loadCircuits();
   } catch (err) {say($('createFeedback'), T('No se pudo crear: {error}', {error: err.message}), 'error');}
 });

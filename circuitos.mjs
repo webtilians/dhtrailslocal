@@ -298,12 +298,12 @@ $('saveRoute').addEventListener('click', async () => {
     await shell.api.saveCircuit(circuit);
     const said = changed ? [T('Circuito «{name}» actualizado.', {name: circuit.name}),
         changed.published ? T('Se están volviendo a cronometrar sus bajadas de torneo y buscando otra vez las de entrenamiento: en unos segundos verás ' +
-          'los tiempos nuevos en Time trial, Entrenamiento y Récords.') : T('Se están buscando otra vez sus bajadas en todas las rutas de entrenamiento.'),
+          'los tiempos nuevos en Torneo, Mis bajadas y Récords.') : T('Se están buscando otra vez sus bajadas en todas las rutas de entrenamiento.'),
         !changed.published && !shell.me.organizer ? T('La organización lo revisará de nuevo para poder usarlo en torneos.') : ''] :
       [T('Circuito «{name}» guardado.', {name: circuit.name}),
         c.seconds >= 30 ? T('Se ha quitado del trazado una parada de {min} min.', {min: dec(c.seconds / 60)}) : '',
         shell.me.organizer ? T('Ya puedes usarlo en un torneo.') : T('Ya cuenta para los entrenamientos de todos; la organización lo revisará para poder usarlo en torneos.'),
-        T('Además se está buscando en todas las rutas de entrenamiento ya subidas: sus bajadas aparecerán en Entrenamiento.')];
+        T('Además se está buscando en todas las rutas de entrenamiento ya subidas: sus bajadas aparecerán en Mis bajadas.')];
     feedback(said.filter(Boolean).join(' '), 'success');
     setEditing(null);
     savedNote = true;

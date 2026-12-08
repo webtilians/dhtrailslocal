@@ -1712,6 +1712,8 @@ async function start() {
   await show();
   // From Grabar, after saving a ride with no complete run: the list where that ride now is.
   if (location.hash === '#rutas' && shell.me) $('routesPanel').scrollIntoView({block: 'start'});
+  // From «Subir ruta» in the menu (on a computer): the block to upload one.
+  if (location.hash === '#subir') $('routeFile').closest('.panel').scrollIntoView({block: 'start'});
   await receiveShared();
 }
 // A route shared from another app on the phone: ready to upload with one tap, here or to an open
@@ -1725,9 +1727,9 @@ async function receiveShared() {
     T('No ha llegado ningún archivo. Vuelve a compartirlo, o elígelo con «Importar GPX / TCX».')}));
   const open = shell.me ? (await shell.api.tournaments().catch(() => [])).filter(t => t.state === 'activo') : [];
   box.prepend(node('p', {className: 'status success', textContent: T('Has compartido {file}.', {file: shared.file.name}) + ' ' + (!shell.me ?
-    T('Entra con tu cuenta para subirla.') : open.length ? T('Pulsa «Buscar circuitos» para subirla a tus entrenamientos, o envíala al time trial:') :
+    T('Entra con tu cuenta para subirla.') : open.length ? T('Pulsa «Buscar circuitos» para subirla a tus entrenamientos, o envíala al torneo:') :
     T('Pulsa «Buscar circuitos» para subirla a tus entrenamientos.'))}),
-    ...open.slice(0, 1).map(t => node('a', {className: 'btn outline small', href: './index.html?compartido', textContent: T('Enviar al time trial «{name}»', {name: t.name})})));
+    ...open.slice(0, 1).map(t => node('a', {className: 'btn outline small', href: './index.html?compartido', textContent: T('Enviar al torneo «{name}»', {name: t.name})})));
   (shell.me ? $('analyze') : box).scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 start().catch(err => status('Error: ' + err.message, 'error'));

@@ -18,8 +18,9 @@
 <nav id="appNav"></nav>
 <main>
 <header class="heading">
-  <div><div class="kicker">DH / CIRCUITOS</div><h1>Crea el circuito. <span>Salida, sectores y meta.</span></h1>
-  <p>Importa el GPX de una bajada, marca sobre el mapa la salida, la meta y los límites de los sectores, y guarda el circuito. Cualquier piloto puede crear los de su zona: cuentan enseguida para los entrenamientos de todos (también en las rutas ya subidas) y la organización los revisa para poder usarlos en torneos. No se puede repetir uno que ya exista: mira antes la lista.</p></div>
+  <div><h1>Circuitos</h1>
+  <p class="lead">Marca la salida, los sectores y la meta de un circuito de tu zona.</p>
+  <details class="how"><summary>¿Cómo funciona?</summary><p>Importa el GPX de una bajada, marca sobre el mapa la salida, la meta y los límites de los sectores, y guarda el circuito. Cualquier piloto puede crear los de su zona: cuentan enseguida para los entrenamientos de todos (también en las rutas ya subidas) y la organización los revisa para poder usarlos en torneos. No se puede repetir uno que ya exista: mira antes la lista.</p></details></div>
 </header>
 <section id="notAllowed" class="panel notice" hidden><div class="panel-content"><p>Entra con tu cuenta para crear los circuitos de tu zona.</p><button class="btn primary small" type="button" data-login hidden>Entrar o crear cuenta</button></div></section>
 <div class="layout circuits-layout" id="workspace">
@@ -30,7 +31,7 @@
         <label class="file-input" for="routeFile"><span class="upload">↥</span><span><b>Importar GPX / TCX</b><small id="sourceName">La ruta de una bajada que pase por todo el circuito</small></span></label>
         <input id="routeFile" type="file" accept=".gpx,.tcx,.fit,.json" hidden>
         <div id="savedRoutes" class="saved-routes" hidden>
-          <label class="field-title" for="savedRoute">…o una ruta tuya ya guardada (grabada con la app o subida en Entrenamiento)</label>
+          <label class="field-title" for="savedRoute">…o una ruta tuya ya guardada (grabada con la app o subida en Mis bajadas)</label>
           <div class="action-row"><select id="savedRoute"></select><button id="useRoute" class="btn outline" type="button">Usar</button></div>
         </div>
       </div>

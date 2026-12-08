@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<title>Time trial | DH Trails Local</title>
+<title>Torneo | DH Trails Local</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -18,8 +18,9 @@
 <nav id="appNav"></nav>
 <main>
 <header class="heading">
-  <div><div class="kicker">DH / TIME TRIAL</div><h1>Baja cuando quieras. <span>Gana el más rápido.</span></h1>
-  <p>Sube el GPX de tu bajada: si sigue el circuito del torneo y la velocidad es creíble, entra al momento en la clasificación. El tiempo lo calcula el servidor con las mismas puertas para todos.</p></div>
+  <div><h1>Torneo</h1>
+  <p class="lead">Un circuito y unas fechas: gana quien baje más rápido entre esas fechas.</p>
+  <details class="how"><summary>¿Cómo funciona?</summary><p>Sube el GPX de tu bajada: si sigue el circuito del torneo y la velocidad es creíble, entra al momento en la clasificación. El tiempo lo calcula el servidor con las mismas puertas para todos.</p></details></div>
 </header>
 <div class="layout tt-layout">
   <aside class="stack">
@@ -47,7 +48,7 @@
           <div id="entryForm">
             <label class="file-input" for="entryFile"><span class="upload">↥</span><span><b>Sube tu bajada</b><small id="entryFileName">GPX / TCX del día de la bajada</small></span></label>
             <input id="entryFile" type="file" accept=".gpx,.tcx,.fit" hidden>
-            <button id="submitEntry" class="btn primary full cloud-spaced" type="button">Enviar al time trial</button>
+            <button id="submitEntry" class="btn primary full cloud-spaced" type="button">Enviar al torneo</button>
           </div>
           <div id="entryResult" class="results"></div>
           <div class="box-heading">Mis bajadas en este torneo</div>
@@ -72,7 +73,7 @@
   </div>
 </div>
 <p id="status" class="status" role="status" aria-live="polite">Pulsa un piloto de la clasificación para ver en el mapa dónde gana o pierde tiempo frente al líder.</p>
-<footer>DH TRAILS LOCAL <span>v0.8 · Time trial · Tiempos calculados en el servidor a partir del GPS · No es un cronometraje homologado.</span></footer>
+<footer>DH TRAILS LOCAL <span>v0.8 · Torneo · Tiempos calculados en el servidor a partir del GPS · No es un cronometraje homologado.</span></footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="./timetrial.mjs"></script>

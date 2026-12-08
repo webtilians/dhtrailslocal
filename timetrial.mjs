@@ -189,7 +189,7 @@ function renderNoOpen() {
   el.replaceChildren(T('Ahora no hay ningún torneo abierto.') + ' ' +
     (next ? T('El próximo, {name}, empieza el {date}.', {name: next.name, date: dateText(next.starts_on)}) :
       T('El último, {name}, terminó el {date}.', {name: last.name, date: dateText(last.ends_on)})) + ' ' +
-    T('Mientras tanto, las bajadas que subas en Entrenamiento cuentan para el récord de cada circuito.') + ' ',
+    T('Mientras tanto, las bajadas que subas en Mis bajadas cuentan para el récord de cada circuito.') + ' ',
     node('a', {href: './records.html', textContent: T('Ver los récords')}));
 }
 
@@ -227,7 +227,7 @@ $('submitEntry').addEventListener('click', async () => {
 async function start() {
   shell = await startShell('timetrial');
   if (!shell.api) {
-    $('tInfo').textContent = T('El time trial funciona desde el servidor de DH Trails: abre esta página en su dirección.');
+    $('tInfo').textContent = T('El torneo funciona desde el servidor de DH Trails: abre esta página en su dirección.');
     return;
   }
   shell.onUser(() => {reflectUser(); refreshMine().catch(() => {});});
@@ -242,7 +242,7 @@ async function start() {
   view.map.invalidateSize();
   // A route shared from another app on the phone, sent on here from the training page.
   const shared = await takeShared($('entryFile'));
-  if (shared?.file) account(T('Has compartido {file}. Comprueba el torneo y pulsa «Enviar al time trial».', {file: shared.file.name}));
+  if (shared?.file) account(T('Has compartido {file}. Comprueba el torneo y pulsa «Enviar al torneo».', {file: shared.file.name}));
   else if (shared?.missing) account(T('No ha llegado ningún archivo: elígelo con «Sube tu bajada».'), 'error');
   if (shared) $('submitEntry').scrollIntoView({behavior: 'smooth', block: 'center'});
 }

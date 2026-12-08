@@ -37,13 +37,13 @@ function story(p) {
       badge: p.personal_best ? {text: '🏆 ' + (p.mine ? T('Tu mejor tiempo aquí') : T('Su mejor tiempo aquí')) + ' · ' + formatDelta(p.elapsed_ms - before), good: true} :
         p.first ? {text: T('Primera vez en este circuito'), good: true} :
         {text: p.mine ? T('A {delta} de tu mejor', {delta: by(p.elapsed_ms - before)}) : T('A {delta} de su mejor', {delta: by(p.elapsed_ms - before)})},
-      link: {href: './entrenamiento.html?bajada=' + encodeURIComponent(p.run_id), text: T('Compararla en Entrenamiento')},
+      link: {href: './entrenamiento.html?bajada=' + encodeURIComponent(p.run_id), text: T('Compararla en Mis bajadas')},
     };
   }
   if (p.kind === 'entry') {
     const place = {place: ordinal(p.rank), n: p.riders};
     return {
-      what: p.mine ? T('Has bajado en el time trial «{name}»', {name: p.tournament.name}) : T('Ha bajado en el time trial «{name}»', {name: p.tournament.name}),
+      what: p.mine ? T('Has bajado en el torneo «{name}»', {name: p.tournament.name}) : T('Ha bajado en el torneo «{name}»', {name: p.tournament.name}),
       label: circuit,
       badge: p.its_best ? {text: (p.rank === 1 ? '🥇 ' : '') + T('{place} de {n}', place), good: p.rank <= 3} :
         {text: p.mine ? T('No mejora tu tiempo: sigues {place} de {n}', place) : T('No mejora su tiempo: sigue {place} de {n}', place)},
@@ -54,7 +54,7 @@ function story(p) {
     const before = p.previous;
     return {
       what: (p.mine ? T('Ocupas el hot seat de {circuit}', {circuit}) : T('Ocupa el hot seat de {circuit}', {circuit})) +
-        (p.tournament ? ' · ' + T('en un time trial') : ''),
+        (p.tournament ? ' · ' + T('en un torneo') : ''),
       label: '🔥 HOT SEAT',
       badge: !before ? {text: T('Es el primer tiempo del circuito')} :
         before.same ? {text: p.mine ? T('Bajas tu propio récord en {delta}', {delta: by(before.elapsed_ms - p.elapsed_ms)}) :
@@ -65,7 +65,7 @@ function story(p) {
     };
   }
   return {
-    what: p.approved ? T('Nuevo circuito para los time trials: {circuit}', {circuit}) :
+    what: p.approved ? T('Nuevo circuito para los torneos: {circuit}', {circuit}) :
       p.mine ? T('Has dibujado el circuito {circuit}', {circuit}) : T('Ha dibujado el circuito {circuit}', {circuit}),
     link: {href: './records.html#' + encodeURIComponent(p.circuit_id), text: T('Ver los récords')},
   };
@@ -185,7 +185,7 @@ async function load(more = false) {
   }
   if (!posts.length) $('posts').replaceChildren(node('div', {className: 'panel'}, [node('div', {className: 'panel-content feed-empty'}, [
     node('p', {textContent: T('Todavía no hay nada en el tablón. Cuando subas una bajada o añadas amigos en Social, saldrán aquí.')}),
-    node('a', {className: 'btn outline small', href: './entrenamiento.html', textContent: T('Ir a Entrenamiento')})])]));
+    node('a', {className: 'btn outline small', href: './entrenamiento.html', textContent: T('Ir a Mis bajadas')})])]));
   if (!more && shell.me?.organizer) await loadReports(data.reported);
 }
 

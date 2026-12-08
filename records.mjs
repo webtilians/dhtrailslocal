@@ -52,11 +52,11 @@ async function select(id) {
   $('myPlace').textContent = !data.visible ? T('No sales en las clasificaciones: lo has elegido a la izquierda.') :
     me ? (me.rank === 1 ? T('Estás en el hot seat.') : T('Vas {place} de {n}, a {delta} del hot seat.', {place: place(me), n: rows.length, delta: formatDelta(me.gap_ms)})) +
       ' ' + T('Tu mejor: {time} ({date}).', {time: formatMs(me.elapsed_ms), date: dateText(me.day)}) :
-    T('Aún no tienes tiempo aquí: sube en Entrenamiento una ruta que pase por {circuit}.', {circuit: circuit.name});
+    T('Aún no tienes tiempo aquí: sube en Mis bajadas una ruta que pase por {circuit}.', {circuit: circuit.name});
   if (!rows.length) {
     $('board').replaceChildren(node('p', {className: 'board-empty', textContent: friends ?
       T('Ni tú ni tus amigos tenéis todavía un tiempo en este circuito.') :
-      T('Nadie tiene todavía un tiempo en este circuito. Sube en Entrenamiento una ruta que pase por él y ocupa el hot seat.')}));
+      T('Nadie tiene todavía un tiempo en este circuito. Sube en Mis bajadas una ruta que pase por él y ocupa el hot seat.')}));
   } else {
     const head = node('tr', {}, [T('Pos'), T('Piloto'), T('Tiempo'), T('Dif.'), T('Día'), T('Bajadas')].map((text, i) => node('th', {textContent: text, className: i === 5 ? 'runs' : ''})));
     $('board').replaceChildren(node('table', {className: 'standings records'}, [node('thead', {}, [head]), node('tbody', {}, rows.map(r =>
