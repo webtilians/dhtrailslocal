@@ -2,8 +2,9 @@
 // and new circuits, newest first, with 🔥 and comments. Comments can be reported and riders blocked; the
 // organization sees the reported ones here (backend: app/feed.py).
 import {formatMs, formatDelta} from './sector-comparison.mjs';
-import {$, node, say, startShell, dateText} from './app-shell.mjs';
+import {$, node, say, startShell, dateText, canRecord} from './app-shell.mjs';
 import {T, locale, ordinal} from './i18n.mjs';
+import {firstSteps, allDone, daysUntil, RANKINGS_SEEN} from './first-steps.mjs';
 
 let shell = null, next = null, posts = [];
 const status = (message, type = '') => {$('status').hidden = !message; say($('status'), message, type);};
@@ -185,7 +186,8 @@ async function load(more = false) {
   }
   if (!posts.length) $('posts').replaceChildren(node('div', {className: 'panel'}, [node('div', {className: 'panel-content feed-empty'}, [
     node('p', {textContent: T('Todavía no hay nada en el tablón. Cuando subas una bajada o añadas amigos en Social, saldrán aquí.')}),
-    node('a', {className: 'btn outline small', href: './entrenamiento.html', textContent: T('Ir a Mis bajadas')})])]));
+    node('div', {className: 'action-row'}, [node('a', {className: 'btn outline small', href: './entrenamiento.html', textContent: T('Ir a Mis bajadas')}),
+      node('a', {className: 'btn outline small', href: './social.html', textContent: T('Añadir amigos')})])])]));
   if (!more && shell.me?.organizer) await loadReports(data.reported);
 }
 
@@ -220,16 +222,56 @@ $('more').addEventListener('click', async () => {
 // A recording kept on the device that was never saved (grabar.mjs): the app opens here now, not in Grabar.
 try {$('unsaved').hidden = !JSON.parse(localStorage.getItem('dhtrails:grabacion'))?.fixes?.length;} catch {}
 
+// «Tus primeros pasos»: until the rider has a run, a friend and has looked at the rankings, or hides it.
+const stored = key => {try {return localStorage.getItem(key);} catch {return null;}};
+const hiddenSteps = () => 'dh-pasos-ocultos-' + shell.me.id;
+async function showFirstSteps() {
+  const box = $('firstSteps');
+  if (!shell.me || stored(hiddenSteps())) {box.hidden = true; return;}
+  const [routes, friends] = await Promise.all([shell.api.trainingRoutes(), shell.api.friends()]);
+  const steps = firstSteps({routes, friends: friends.friends, rankingsSeen: stored(RANKINGS_SEEN)});
+  box.hidden = allDone(steps);
+  if (box.hidden) return;
+  $('stepsTitle').textContent = shell.me.display_name ?
+    T('Hola, {name}. Tres pasos para empezar.', {name: shell.me.display_name}) : T('Tres pasos para empezar.');
+  const items = {run: $('stepRun'), friends: $('stepFriends'), rankings: $('stepRankings')};
+  for (const s of steps) {
+    items[s.key].classList.toggle('done', s.done);
+    items[s.key].querySelector('.step-done').hidden = !s.done;
+    items[s.key].querySelector('.step-actions').hidden = s.done;
+  }
+  $('stepRunStuck').hidden = $('stepCircuits').hidden = !steps[0].stuck;
+  // A computer does not record rides: there, only the upload.
+  $('stepRecord').hidden = !canRecord;
+}
+$('hideSteps').addEventListener('click', () => {
+  try {localStorage.setItem(hiddenSteps(), '1');} catch {}
+  $('firstSteps').hidden = true;
+});
+
+// The tournament running now, if there is one, and how long it has left: for everyone, with an account or not.
+async function showOpenTournament() {
+  const open = (await shell.api.tournaments()).find(t => t.state === 'activo');
+  $('openTournament').hidden = !open;
+  if (!open) return;
+  const left = daysUntil(open.ends_on);
+  $('openTournamentName').textContent = T('Torneo abierto: {name}, en {circuit}.', {name: open.name, circuit: open.circuit_name});
+  $('openTournamentWhen').textContent = left <= 0 ? T('Termina hoy.') : left === 1 ? T('Termina mañana.') :
+    T('Termina el {date}, dentro de {n} días.', {date: dateText(open.ends_on), n: left});
+}
+
 async function start() {
   shell = await startShell('tablon');
   const show = async () => {
     $('workspace').hidden = !shell.me;
     $('signedOut').hidden = !!shell.me;
+    showFirstSteps().catch(() => {$('firstSteps').hidden = true;});
     if (!shell.me) return;
     await load();
   };
   shell.onUser(() => show().catch(err => status(err.message, 'error')));
   if (!shell.api) {$('signedOut').hidden = false; return;}
+  showOpenTournament().catch(() => {});
   await show();
 }
 start().catch(err => status('Error: ' + err.message, 'error'));

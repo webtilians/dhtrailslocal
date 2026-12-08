@@ -507,3 +507,37 @@ details.how p{margin:8px 0 0;font-size:13.5px;color:#a4b9cd}
 /* Phase 2: the status line inside the card whose button it answers */
 .panel>.status.in-panel{margin:0 18px 18px}
 @media(max-width:900px){body.has-tabbar .status{scroll-margin-bottom:90px}}
+/* Phase 3: first use. The welcome for a visitor, «Tus primeros pasos», the open tournament, the empty blocks,
+   the ⓘ helps and the help page. */
+.welcome-points{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.welcome-points li{display:flex;gap:12px;align-items:flex-start}
+.welcome-icon{flex:0 0 34px;height:34px;border-radius:50%;background:#0f3350;border:1px solid #2a5d86;color:#5cc0ff;display:grid;place-items:center;font-size:15px}
+.notice.welcome .welcome-points p{margin:6px 0 0}
+.welcome-more{margin:14px 0 0;font-size:13px}.welcome-more a{color:#72caff}
+.first-steps .panel-title .text-btn{font-size:12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.step-mark{flex:0 0 30px;height:30px;border-radius:50%;border:2px solid #2aa8ff;color:#8fd2ff;display:grid;place-items:center;font:800 13px Inter,system-ui,sans-serif;position:relative}
+.steps li.done .step-mark{background:#1d6b4c;border-color:#35b27c;color:transparent}
+.steps li.done .step-mark::after{content:'✓';color:#fff;position:absolute;inset:0;display:grid;place-items:center}
+.steps li b{color:#fff;font-size:15px}
+.steps li p{margin:4px 0 10px;color:#b9d3e8;font-size:14px;line-height:1.5}
+.steps li.done p{color:#7d93a8;margin-bottom:0}
+.step-done{color:#84e6bc;font-size:12px;font-weight:700;margin-left:6px}
+.steps li p.step-stuck{color:#ffd28a}
+.step-actions{display:flex;gap:8px;flex-wrap:wrap}
+.open-tournament b{color:#fff}.open-tournament p{flex:1 1 260px}
+.info-btn{margin-left:8px;border:0;background:none;color:#72caff;font:600 17px/1 Inter,system-ui,sans-serif;cursor:pointer;padding:0 4px;vertical-align:middle;text-transform:none;letter-spacing:0}
+.info-btn:hover,.info-btn.on{color:#fff}
+.runs-empty{padding:4px 0 8px}.runs-empty p{margin:0 0 10px;color:#cfe6f8;font-size:14px;line-height:1.5}
+.runs-empty .action-row .btn{flex:0 0 auto}
+.runs-one{margin:4px 0 8px}.runs-one a,.routes-stuck a{color:#72caff}
+.routes-stuck{margin:12px 0 0}
+.help-page .glossary{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;margin:0}
+.glossary dt{font-weight:800;color:#fff}.glossary dd{margin:0;color:#b9d3e8;line-height:1.5}
+.help-steps{margin:0;padding-left:22px;display:grid;gap:14px;color:#cfe6f8}.help-steps b{color:#fff}.help-steps p{margin:4px 0;line-height:1.5}
+.step-links,.help-links{font-size:13px}.step-links a,.help-links a{color:#72caff}
+.help-links{margin:18px 0}
+@media(max-width:600px){.help-page .glossary{grid-template-columns:1fr;gap:2px}.glossary dd{margin-bottom:10px}}
+/* Phase 2, on a computer with a narrow window (901–1200 px): the menu stays on one line */
+@media(min-width:901px) and (max-width:1200px){.nav{gap:10px;padding-left:18px;padding-right:18px}.nav .logo small{display:none}.navlinks{gap:2px}.navlinks a.nav-tab{padding:9px 8px;gap:5px}}

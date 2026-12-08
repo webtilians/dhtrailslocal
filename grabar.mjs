@@ -230,7 +230,7 @@ function show() {
   $('startRec').hidden = recording;
   // A ride is recorded to go to the rider's Entrenamiento: first, the account.
   $('startRec').textContent = signedIn ? '● ' + T('Empezar a grabar') : T('Entra para grabar');
-  if (!recording && !fixes.length) $('state').textContent = signedIn ? T('Pulsa «Empezar a grabar» cuando estés listo.') :
+  if (!recording && !fixes.length) $('state').textContent = signedIn ? T('Espera a que el GPS marque buena señal, deja «Automático» o elige el circuito y guarda el móvil. Pitará en la salida, en cada sector y en la meta.') :
     T('Entra con tu cuenta para grabar: tus bajadas se guardan en Mis bajadas.');
   $('stopRec').hidden = !recording && !fixes.length;
   $('discard').hidden = !fixes.length;
@@ -309,7 +309,7 @@ $('discard').addEventListener('click', async () => {
   closeMap();
   await motion?.discard().catch(() => {});
   $('splits').replaceChildren();
-  $('state').textContent = T('Pulsa «Empezar a grabar» cuando estés listo.');
+  $('state').textContent = T('Espera a que el GPS marque buena señal, deja «Automático» o elige el circuito y guarda el móvil. Pitará en la salida, en cada sector y en la meta.');
   $('gpsInfo').textContent = '';
   show();
 });

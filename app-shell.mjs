@@ -2,6 +2,7 @@
 import {discoverApi, createCloudApi} from './api-client.mjs';
 import {T, dec, lang, locale, setLang, tServer, translatePage} from './i18n.mjs';
 import {sectorName} from './sector-comparison.mjs';
+import {RANKINGS_SEEN} from './first-steps.mjs';
 
 export const $ = id => document.getElementById(id);
 export function node(tag, props = {}, children = []) {
@@ -14,6 +15,35 @@ export function say(el, message, type = '') {
   el.className = (el.dataset.base || el.className.split(' ')[0]) + (type ? ' ' + type : '');
   placeNotice(el, message);
 }
+
+// A card's longer explanations (the paragraphs marked data-info) open from an ⓘ next to its title: closed at
+// first, and remembered once opened, card by card (by the page and the data-info name).
+const INFO_OPEN = 'dh-ayudas-abiertas';
+function foldHelp() {
+  const read = () => {try {return JSON.parse(localStorage.getItem(INFO_OPEN)) || {};} catch {return {};}};
+  const page = location.pathname.split('/').pop() || 'tablon.html';
+  for (const panel of document.querySelectorAll('main .panel')) {
+    const texts = [...panel.querySelectorAll('[data-info]')], title = panel.querySelector('.panel-title h2');
+    if (!texts.length || !title) continue;
+    const key = page + '#' + texts[0].dataset.info;
+    const button = node('button', {type: 'button', className: 'info-btn', textContent: 'ⓘ'});
+    button.setAttribute('aria-label', T('Más información'));
+    const set = shown => {
+      texts.forEach(text => {text.hidden = !shown;});
+      button.setAttribute('aria-expanded', String(shown));
+      button.classList.toggle('on', shown);
+    };
+    set(!!read()[key]);
+    button.addEventListener('click', () => {
+      const shown = button.getAttribute('aria-expanded') !== 'true', open = read();
+      set(shown);
+      if (shown) open[key] = 1; else delete open[key];
+      try {localStorage.setItem(INFO_OPEN, JSON.stringify(open));} catch {}
+    });
+    title.append(button);
+  }
+}
+foldHelp();
 
 // A notice goes next to the button that caused it. Each page has one status line at its foot; when it answers
 // something the rider has just done inside a card (a click or a chosen file, under a minute ago), it moves to the
@@ -61,6 +91,7 @@ const ICONS = {
 const icon = name => node('span', {className: 'nav-icon', ariaHidden: 'true',
   innerHTML: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>'});
 const RECORDS_HERE = NATIVE || !!window.matchMedia?.('(pointer: coarse)').matches;
+export const canRecord = RECORDS_HERE;
 const TABS = [
   {href: './tablon.html', label: T('Inicio'), icon: 'home', pages: ['tablon']},
   {href: './entrenamiento.html', label: T('Mis bajadas'), icon: 'runs', pages: ['entrenamiento']},
@@ -76,6 +107,7 @@ const MENU = [
   {href: './circuitos.html', label: T('Circuitos'), page: 'circuitos'},
   {href: './torneos.html', label: T('Torneos'), page: 'torneos', admin: true},
   {href: './app.html', label: T('Descargar la app'), page: 'app', web: true},
+  {href: './ayuda.html', label: T('Ayuda'), page: 'ayuda'},
   {href: './privacidad.html', label: T('Privacidad'), page: 'privacidad'},
 ];
 
@@ -126,6 +158,7 @@ export async function startShell(page) {
   document.body.classList.add('has-tabbar');
   // Rankings: the records, the tournament and the circuits, as tabs of one destination (each still its own page).
   if (['records', 'timetrial', 'circuitos'].includes(page)) {
+    try {localStorage.setItem(RANKINGS_SEEN, '1');} catch {}   // the third of «Tus primeros pasos» (first-steps.mjs)
     const sub = node('nav', {className: 'subtabs'}, [['./records.html', T('Récords'), 'records'], ['./index.html', T('Torneo'), 'timetrial'],
       ['./circuitos.html', T('Circuitos'), 'circuitos']].map(([href, label, p]) => {
       const a = node('a', {href, textContent: label, className: p === page ? 'selected' : ''});

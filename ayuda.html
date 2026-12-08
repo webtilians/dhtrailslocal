@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071423">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>Ayuda | DH Trails Local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<div class="checkered"></div>
+<nav id="appNav"></nav>
+<main class="help-page">
+<header class="heading">
+  <div><h1>Ayuda</h1>
+  <p class="lead">Cómo empezar y qué es cada cosa en DH Trails.</p></div>
+</header>
+<section class="panel">
+  <div class="panel-title"><h2><span>Para empezar</span></h2></div>
+  <div class="panel-content">
+    <ol class="help-steps">
+      <li><b>Tu primera bajada</b><p>Graba con el móvil o sube el GPX de tu reloj o de Strava: buscamos en la ruta todos los circuitos y guardamos cada bajada que encontremos.</p>
+        <p class="step-links"><a href="./grabar.html">Grabar</a> · <a href="./entrenamiento.html#subir">Subir ruta</a></p></li>
+      <li><b>Tus amigos</b><p>Añádelos por su nombre de piloto: veréis vuestras bajadas en el tablón y podréis compararlas.</p>
+        <p class="step-links"><a href="./social.html">Añadir amigos</a></p></li>
+      <li><b>Tu puesto</b><p>Cada bajada entra sola en el ranking de su circuito. Mira quién tiene el hot seat.</p>
+        <p class="step-links"><a href="./records.html">Ver los rankings</a></p></li>
+    </ol>
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-title"><h2><span>Las palabras de DH Trails</span></h2></div>
+  <div class="panel-content">
+    <dl class="glossary">
+      <dt>Ruta</dt><dd>El archivo GPS de una salida entera (GPX, TCX o FIT), grabado con la app o subido.</dd>
+      <dt>Circuito</dt><dd>Un tramo con salida, meta y sectores, dibujado por un piloto o por la organización.</dd>
+      <dt>Bajada</dt><dd>El paso por un circuito, de la salida a la meta, dentro de una ruta. Es lo que se cronometra.</dd>
+      <dt>Sector</dt><dd>Cada parte de un circuito entre dos puertas.</dd>
+      <dt>Récord</dt><dd>El mejor tiempo de cada piloto en un circuito, sin fechas.</dd>
+      <dt>Hot seat</dt><dd>El primer puesto de los récords de un circuito, hasta que alguien le baje el tiempo.</dd>
+      <dt>Torneo</dt><dd>Un circuito y unas fechas: cuenta el mejor tiempo de cada piloto entre esas fechas.</dd>
+    </dl>
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-title"><h2><span>Al comparar bajadas</span></h2></div>
+  <div class="panel-content">
+    <dl class="glossary">
+      <dt>Referencia</dt><dd>La bajada con la que se comparan las demás: la más rápida, o la que elijas.</dd>
+      <dt>Diferencia de tiempo</dt><dd>Por encima de la línea pierdes tiempo frente a la referencia; por debajo, ganas.</dd>
+      <dt>Frenadas</dt><dd>Dónde baja la velocidad y cuánto. Salen del GPS, un punto por segundo: no miden la fuerza de la frenada.</dd>
+      <dt>Saltos y golpes</dt><dd>Solo en bajadas grabadas con la app. Un salto es ir 0,2 s o más casi sin peso; un golpe, 4 g o más.</dd>
+      <dt>✓ Verificado</dt><dd>La bajada no tiene señales de estar editada, o la organización la ha aceptado.</dd>
+      <dt>En revisión</dt><dd>La organización la mira antes de que cuente.</dd>
+    </dl>
+    <p class="help">En cada bloque de Mis bajadas, la ⓘ junto al título abre su explicación.</p>
+  </div>
+</section>
+<p class="help-links"><a href="./app.html">Descargar la app</a> · <a href="./privacidad.html">Privacidad y normas del tablón</a></p>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="./ayuda.mjs"></script>
+</body></html>

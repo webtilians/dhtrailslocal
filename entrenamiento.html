@@ -34,7 +34,7 @@
         <select id="circuitSelect" aria-label="Circuito"><option value="">Sin bajadas todavía</option></select>
         <div id="runList" class="run-list"></div>
         <label class="reference-pick"><span>Referencia</span><select id="referenceSelect" aria-label="Bajada de referencia"></select></label>
-        <p class="help">Elige hasta 4 bajadas, tuyas o de tus amigos. Las demás se comparan con la referencia: la más rápida, o la que elijas (con un vídeo, la del vídeo).</p>
+        <p class="help" data-info="compare">Elige hasta 4 bajadas, tuyas o de tus amigos. Las demás se comparan con la referencia: la más rápida, o la que elijas (con un vídeo, la del vídeo).</p>
       </div>
       <div id="mapDuo" class="map-duo">
         <div id="map" aria-label="Mapa con las bajadas superpuestas"></div>
@@ -81,7 +81,7 @@
     <div id="chartPanels" class="stack chart-panels">
       <section class="panel" data-chart="gap">
         <div class="panel-title"><h2><span>Diferencia de tiempo</span></h2><span class="caps">FRENTE A LA MÁS RÁPIDA · ARRIBA PIERDES</span></div>
-        <div class="panel-content"><div id="gapChart" class="chart"></div><p class="help">Pulsa la gráfica para ver ese punto en el mapa. Debajo, una barra por bajada: en rojo los tramos donde pierde tiempo frente a la referencia, en turquesa donde gana.</p>
+        <div class="panel-content"><div id="gapChart" class="chart"></div><p class="help" data-info="gap">Pulsa la gráfica para ver ese punto en el mapa. Debajo, una barra por bajada: en rojo los tramos donde pierde tiempo frente a la referencia, en turquesa donde gana.</p>
           <div id="lossList" class="loss-list"></div></div>
       </section>
       <section class="panel" data-chart="segments">
@@ -90,7 +90,7 @@
       </section>
       <section class="panel" data-chart="speed">
         <div class="panel-title"><h2><span>Velocidad</span></h2><span class="caps">KM/H A LO LARGO DEL CIRCUITO</span></div>
-        <div class="panel-content"><div id="legend" class="chart-legend"></div><div id="speedChart" class="chart"></div><p class="help">Pulsa la gráfica para ver ese punto en el mapa. La velocidad no hace caso de los saltos del GPS: los puntos que se salen del sendero o a los que no se puede llegar a tu ritmo se quitan, y en ese tramo se ve en discontinua la velocidad media entre los puntos buenos.</p></div>
+        <div class="panel-content"><div id="legend" class="chart-legend"></div><div id="speedChart" class="chart"></div><p class="help" data-info="speed">Pulsa la gráfica para ver ese punto en el mapa. La velocidad no hace caso de los saltos del GPS: los puntos que se salen del sendero o a los que no se puede llegar a tu ritmo se quitan, y en ese tramo se ve en discontinua la velocidad media entre los puntos buenos.</p></div>
       </section>
       <section class="panel" data-chart="braking">
         <div class="panel-title"><h2><span>Frenadas</span></h2><span class="caps">DÓNDE PIERDES VELOCIDAD</span></div>
@@ -98,7 +98,7 @@
           <p class="help braking-intro">Marca una o dos de las bajadas que comparas para solapar sus frenadas.</p>
           <div id="brakingRuns" class="run-list braking-runs" role="group" aria-label="Bajadas cuyas frenadas se pintan"></div>
           <div id="brakingList" class="zone-list"><p class="placeholder">Elige una bajada para ver dónde frena.</p></div>
-          <p class="help">Cada bajada en su color: en el mapa, con dos, la primera por fuera y la segunda por dentro; bajo la gráfica de velocidad, una barra por bajada (en gris, donde su GPS no es fiable). Pulsa una frenada para verla de cerca. Salen del GPS, que da un punto por segundo: dicen dónde y cuánto bajas la velocidad, no la fuerza exacta de la frenada. Donde el GPS pierde la señal no se calculan.</p>
+          <p class="help" data-info="braking">Cada bajada en su color: en el mapa, con dos, la primera por fuera y la segunda por dentro; bajo la gráfica de velocidad, una barra por bajada (en gris, donde su GPS no es fiable). Pulsa una frenada para verla de cerca. Salen del GPS, que da un punto por segundo: dicen dónde y cuánto bajas la velocidad, no la fuerza exacta de la frenada. Donde el GPS pierde la señal no se calculan.</p>
         </div>
       </section>
       <section class="panel" data-chart="motion">
@@ -107,7 +107,7 @@
           <div id="motionList" class="moments"><p class="placeholder">Elige una bajada para ver sus saltos y golpes.</p></div>
           <h3 id="roughTitle" class="mini-title" hidden>Cuánto se sacude el móvil, cada 25 m</h3>
           <div id="roughChart" class="chart" hidden></div>
-          <p class="help">Salen del acelerómetro del móvil, que la app de DH Trails graba con la ruta (en el navegador no se graba). Un salto es pasar 0,2 s o más casi sin peso, en el aire con la bici; un golpe, 4 g o más, al aterrizar o al pasar una piedra o una raíz. La gráfica dice cuánto se sacude el móvil en cada tramo de 25 m, lo rota que está la bajada: entre dos bajadas solo se compara si llevabas el móvil igual (en un bolsillo se nota menos que en el manillar).</p>
+          <p class="help" data-info="motion">Salen del acelerómetro del móvil, que la app de DH Trails graba con la ruta (en el navegador no se graba). Un salto es pasar 0,2 s o más casi sin peso, en el aire con la bici; un golpe, 4 g o más, al aterrizar o al pasar una piedra o una raíz. La gráfica dice cuánto se sacude el móvil en cada tramo de 25 m, lo rota que está la bajada: entre dos bajadas solo se compara si llevabas el móvil igual (en un bolsillo se nota menos que en el manillar).</p>
         </div>
       </section>
       <section class="panel" data-chart="evolution">
@@ -119,7 +119,7 @@
           <h3 class="mini-title">Tu progreso</h3>
           <div id="progressChart" class="chart"></div>
           <div id="progressSectors" class="chart"></div>
-          <p class="help">Arriba, el tiempo de cada bajada y tu récord de cada momento. Abajo, cuánto le falta a cada sector para tu mejor tiempo en él: cuanto más cerca de 0, mejor. Solo cuentan tus bajadas.</p>
+          <p class="help" data-info="evolution">Arriba, el tiempo de cada bajada y tu récord de cada momento. Abajo, cuánto le falta a cada sector para tu mejor tiempo en él: cuanto más cerca de 0, mejor. Solo cuentan tus bajadas.</p>
         </div>
       </section>
     </div>
@@ -159,7 +159,7 @@
     <section class="panel">
       <div class="panel-title"><h2><span>Amigos</span></h2><span class="caps" id="friendsCount"></span></div>
       <div class="panel-content">
-        <p class="help" style="margin-top:0">Tus amigos y tú os veis las bajadas en los circuitos (nunca las rutas completas) para compararlas.</p>
+        <p class="help" data-info="friends" style="margin-top:0">Tus amigos y tú os veis las bajadas en los circuitos (nunca las rutas completas) para compararlas.</p>
         <p id="friendsNote" class="help"></p>
         <a class="btn outline full" href="./social.html">Añadir y gestionar amigos en Social →</a>
       </div>

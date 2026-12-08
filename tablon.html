@@ -23,18 +23,48 @@
 </header>
 <section id="signedOut" class="panel notice welcome" hidden><div class="panel-content">
   <h2>Cronometra tus bajadas y compáralas.</h2>
-  <p>Graba con el móvil o sube el GPX de tu reloj: encontramos tus bajadas en los circuitos y te damos el tiempo de cada sector.</p>
-  <p>Compara cada bajada con tu mejor tiempo o con la de un amigo, en el mapa y con el vídeo de tu GoPro: dónde frenas y dónde pierdes.</p>
-  <p>Mira quién tiene el récord de cada circuito y participa en los torneos.</p>
+  <ul class="welcome-points">
+    <li><span class="welcome-icon" aria-hidden="true">●</span><p>Graba con el móvil o sube el GPX de tu reloj: encontramos tus bajadas en los circuitos y te damos el tiempo de cada sector.</p></li>
+    <li><span class="welcome-icon" aria-hidden="true">⇆</span><p>Compara cada bajada con tu mejor tiempo o con la de un amigo, en el mapa y con el vídeo de tu GoPro: dónde frenas y dónde pierdes.</p></li>
+    <li><span class="welcome-icon" aria-hidden="true">🔥</span><p>Mira quién tiene el récord de cada circuito y participa en los torneos.</p></li>
+  </ul>
   <div class="welcome-actions">
     <button class="btn primary small" type="button" data-login="signup" hidden>Crear cuenta</button>
     <button class="btn outline small" type="button" data-login hidden>Ya tengo cuenta</button>
     <a class="btn outline small" href="./index.html">Ver el torneo</a>
   </div>
+  <p class="welcome-more"><a href="./ayuda.html">¿Qué es una bajada, un circuito, un hot seat? La ayuda</a></p>
 </div></section>
 <section id="unsaved" class="panel notice" hidden><div class="panel-content">
   <p>Tienes en este móvil una grabación sin guardar.</p>
   <a class="btn primary small" href="./grabar.html">Ir a Grabar</a>
+</div></section>
+<section id="firstSteps" class="panel first-steps" hidden>
+  <div class="panel-title"><h2><span id="stepsTitle">Tres pasos para empezar.</span></h2><button id="hideSteps" class="text-btn" type="button">Ocultar</button></div>
+  <div class="panel-content">
+    <ol class="steps">
+      <li id="stepRun"><span class="step-mark" aria-hidden="true">1</span><div>
+        <b>Tu primera bajada</b> <span class="step-done" hidden>✓ Hecho</span>
+        <p>Graba con el móvil o sube el GPX de tu reloj o de Strava. Buscamos en ella todos los circuitos.</p>
+        <p id="stepRunStuck" class="step-stuck" hidden>Has subido rutas, pero ninguna pasa entera por un circuito: hace falta ir de la salida a la meta. Si bajaste por uno que no existe, créalo en Circuitos.</p>
+        <div class="step-actions"><a id="stepRecord" class="btn primary small" href="./grabar.html">● Grabar</a><a class="btn outline small" href="./entrenamiento.html#subir">↥ Subir ruta</a><a id="stepCircuits" class="btn outline small" href="./circuitos.html" hidden>Ir a Circuitos</a></div>
+      </div></li>
+      <li id="stepFriends"><span class="step-mark" aria-hidden="true">2</span><div>
+        <b>Tus amigos</b> <span class="step-done" hidden>✓ Hecho</span>
+        <p>Añádelos por su nombre de piloto: veréis vuestras bajadas en el tablón y podréis compararlas.</p>
+        <div class="step-actions"><a class="btn outline small" href="./social.html">Añadir amigos</a></div>
+      </div></li>
+      <li id="stepRankings"><span class="step-mark" aria-hidden="true">3</span><div>
+        <b>Tu puesto</b> <span class="step-done" hidden>✓ Hecho</span>
+        <p>Cada bajada entra sola en el ranking de su circuito. Mira quién tiene el hot seat.</p>
+        <div class="step-actions"><a class="btn outline small" href="./records.html">Ver los rankings</a></div>
+      </div></li>
+    </ol>
+  </div>
+</section>
+<section id="openTournament" class="panel notice open-tournament" hidden><div class="panel-content">
+  <p><b id="openTournamentName"></b> <span id="openTournamentWhen"></span></p>
+  <a class="btn primary small" href="./index.html">Ver el torneo</a>
 </div></section>
 <div id="workspace" hidden>
   <section id="reportsPanel" class="panel" hidden>

@@ -5,7 +5,7 @@ import {resample, gapSeries, segmentTimes, circuitPosition, circuitStretch, trai
   from './telemetry.mjs';
 import {lineChart} from './charts.mjs';
 import {distanceSeries} from './gps-engine.mjs';
-import {$, node, say, startShell, takeShared, createMap, km, dateText} from './app-shell.mjs';
+import {$, node, say, startShell, takeShared, createMap, km, dateText, canRecord} from './app-shell.mjs';
 import {cameraGps, readGoproTelemetry, telemetryGpx, videoMoments} from './gopro.mjs';
 import {idealRun, progressSeries, runReport, worstStretch} from './insights.mjs';
 import {runGates, gatesPassed, beep, unlockSound} from './gate-sounds.mjs';
@@ -126,13 +126,28 @@ function pickDefault() {
   renderRunList();
   compare().catch(err => status(err.message, 'error'));
 }
+// With no run yet, what this is and how to get one; with only one on a circuit, how to have something to compare.
+function runsHint(here) {
+  if (!here.length) {
+    const upload = node('button', {type: 'button', className: 'btn primary small', textContent: T('↥ Subir ruta')});
+    upload.addEventListener('click', () => $('quickUpload').click());
+    return [node('div', {className: 'runs-empty'}, [
+      node('p', {textContent: T('Aquí verás tus bajadas. Sube una ruta (GPX, TCX o FIT) o grábala con el móvil: buscamos en ella los circuitos y guardamos cada bajada que encontremos.')}),
+      node('div', {className: 'action-row'}, [upload,
+        ...(canRecord ? [node('a', {className: 'btn outline small', href: './grabar.html', textContent: T('● Grabar')})] : [])])])];
+  }
+  if (here.length > 1) return [];
+  return [node('p', {className: 'help runs-one'}, [
+    T('Con una bajada ves tus tiempos por sector. Para comparar, sube otra de este circuito o añade a un amigo que baje por aquí.') + ' ',
+    node('a', {href: './social.html', textContent: T('Añadir amigos')})])];
+}
 function renderRunList() {
   const here = runs.filter(r => r.circuit_id === $('circuitSelect').value);
   // Yours first, then each friend's, newest first within each rider.
   const ordered = [...here.filter(r => r.mine !== false),
     ...here.filter(r => r.mine === false).sort((a, b) => a.pilot.localeCompare(b.pilot) || b.started_at.localeCompare(a.started_at))];
   const firstFriend = ordered.find(r => r.mine === false);
-  $('runList').replaceChildren(...ordered.flatMap(r => {
+  $('runList').replaceChildren(...runsHint(here), ...ordered.flatMap(r => {
     const slot = picked.indexOf(r.id);
     const box = node('input', {type: 'checkbox', checked: slot >= 0});
     box.addEventListener('change', () => {
@@ -730,7 +745,11 @@ async function loadRoutes() {
     return node('div', {className: 'item'}, [node('span', {}, [node('b', {textContent: r.filename}),
       node('small', {textContent: ' · ' + dateText(r.recorded_at || r.created_at) + ' · ' + (r.distance_m ? km(r.distance_m) + ' · ' : '') +
         (r.runs ? T('{n} bajada(s)', {n: r.runs}) : T('ningún circuito'))})]), remove]);
-  }) : [node('p', {className: 'placeholder', textContent: T('Todavía no has subido rutas.')})]));
+  }) : [node('p', {className: 'placeholder', textContent: T('Todavía no has subido rutas.')})]),
+    // Rides with no run in them: why, and what to do.
+    ...(routes.some(r => !r.runs) ? [node('p', {className: 'help routes-stuck'}, [
+      T('Una ruta con «ningún circuito» no pasa entera por ninguno: hace falta ir de la salida a la meta. Si bajaste por uno que no existe, créalo en Circuitos.') + ' ',
+      node('a', {href: './circuitos.html', textContent: T('Ir a Circuitos')})])] : []));
 }
 
 $('routeFile').addEventListener('change', e => {
