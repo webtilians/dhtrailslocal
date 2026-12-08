@@ -18,8 +18,9 @@
 <nav id="appNav"></nav>
 <main>
 <header class="heading">
-  <div><div class="kicker">DH / GRABAR</div><h1>Graba tu bajada. <span>Con el GPS del móvil.</span></h1>
-  <p>Sin reloj ni Strava: el móvil graba tu ruta, pita al pasar por la salida, los sectores y la meta (y te lo dice en voz alta, con lo que vas frente a tu mejor tiempo), y te da el tiempo al momento. Al terminar se guarda en Entrenamiento y, si hay un torneo abierto en ese circuito, puedes enviarla al time trial.</p></div>
+  <div><h1>Grabar</h1>
+  <p class="lead">Graba con el móvil: pita en la salida, en cada sector y en la meta.</p>
+  <details class="how"><summary>¿Cómo funciona?</summary><p>Sin reloj ni Strava: el móvil graba tu ruta, pita al pasar por la salida, los sectores y la meta (y te lo dice en voz alta, con lo que vas frente a tu mejor tiempo), y te da el tiempo al momento. Al terminar se guarda en Mis bajadas y, si hay un torneo abierto en ese circuito, puedes enviarla al torneo.</p></details></div>
 </header>
 <div class="recorder">
   <section class="panel">
@@ -35,7 +36,7 @@
         <div id="nearList" class="items near-list"></div>
       </div>
       <div class="rec-live">
-        <p id="state" class="rec-state">Pulsa «Empezar a grabar» cuando estés listo.</p>
+        <p id="state" class="rec-state">Espera a que el GPS marque buena señal, deja «Automático» o elige el circuito y guarda el móvil. Pitará en la salida, en cada sector y en la meta.</p>
         <div id="clock" class="rec-clock" hidden>00:00.0</div>
         <div id="splits" class="rec-splits"></div>
         <p id="gpsInfo" class="help"></p>
@@ -43,6 +44,7 @@
       <button id="startRec" class="btn primary full rec-button" type="button">● Empezar a grabar</button>
       <button id="stopRec" class="btn outline full rec-button" type="button" hidden>■ Terminar y guardar</button>
       <button id="discard" class="text-btn danger" type="button" hidden>Descartar la grabación</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
       <label class="check-row rec-voice"><input id="voice" type="checkbox" checked> <span>Decir en voz alta la salida, cada sector frente a tu mejor tiempo y la meta (con auriculares o el móvil cerca del oído)</span></label>
       <p id="screenNote" class="help"></p>
       <p id="groupNote" class="help share-note" hidden></p>
@@ -53,7 +55,6 @@
     <div class="panel-content" id="result"></div>
   </section>
 </div>
-<p id="status" class="status" role="status" aria-live="polite"></p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="./grabar.mjs"></script>

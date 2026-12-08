@@ -34,7 +34,11 @@ let shell = null, catalog = [], fixes = [], stopWatch = null, wakeLock = null, t
 let circuit = null, timer = null, lastFix = null, finished = [], approach = null;
 // While recording, your location goes on to the groups you share it with (grupos.mjs), if any.
 let groupShare = null;
-const status = (message, type = '') => say($('status'), message, type);
+// The notices go under the buttons; an error is brought on screen, as the buttons may be out of view.
+const status = (message, type = '') => {
+  say($('status'), message, type);
+  if (message && type === 'error') $('status').scrollIntoView({behavior: 'smooth', block: 'center'});
+};
 
 // ---- The recording, kept on the device while it goes on (a reload or a crash does not lose it)
 const save = () => {try {localStorage.setItem(KEY, JSON.stringify({fixes}));} catch {}};
@@ -226,8 +230,8 @@ function show() {
   $('startRec').hidden = recording;
   // A ride is recorded to go to the rider's Entrenamiento: first, the account.
   $('startRec').textContent = signedIn ? '● ' + T('Empezar a grabar') : T('Entra para grabar');
-  if (!recording && !fixes.length) $('state').textContent = signedIn ? T('Pulsa «Empezar a grabar» cuando estés listo.') :
-    T('Entra con tu cuenta para grabar: tus bajadas se guardan en tu Entrenamiento.');
+  if (!recording && !fixes.length) $('state').textContent = signedIn ? T('Espera a que el GPS marque buena señal, deja «Automático» o elige el circuito y guarda el móvil. Pitará en la salida, en cada sector y en la meta.') :
+    T('Entra con tu cuenta para grabar: tus bajadas se guardan en Mis bajadas.');
   $('stopRec').hidden = !recording && !fixes.length;
   $('discard').hidden = !fixes.length;
   $('stopRec').textContent = recording ? '■ ' + T('Terminar y guardar') : T('Guardar la grabación');
@@ -258,7 +262,7 @@ function tick() {
 
 // ---- Start, stop, save
 $('startRec').addEventListener('click', async () => {
-  if (!shell?.me) return shell?.askLogin(T('Entra con tu cuenta para grabar: tus bajadas se guardan en tu Entrenamiento.'));
+  if (!shell?.me) return shell?.askLogin(T('Entra con tu cuenta para grabar: tus bajadas se guardan en Mis bajadas.'));
   unlockSound();
   if (voiceOn()) unlockVoice();
   if (!native && !navigator.geolocation) return status(T('Este navegador no da acceso al GPS.'), 'error');
@@ -305,7 +309,7 @@ $('discard').addEventListener('click', async () => {
   closeMap();
   await motion?.discard().catch(() => {});
   $('splits').replaceChildren();
-  $('state').textContent = T('Pulsa «Empezar a grabar» cuando estés listo.');
+  $('state').textContent = T('Espera a que el GPS marque buena señal, deja «Automático» o elige el circuito y guarda el móvil. Pitará en la salida, en cada sector y en la meta.');
   $('gpsInfo').textContent = '';
   show();
 });
@@ -360,7 +364,7 @@ async function upload() {
     const open = (await shell.api.tournaments().catch(() => [])).filter(t => t.state === 'activo');
     const lines = result.runs.map(r => node('p', {className: 'report-line', textContent: r.circuit_name + ': ' + formatMs(r.elapsed_ms)}));
     const send = open.filter(t => result.found.some(f => f.circuit_id === t.circuit_id)).map(t => {
-      const b = node('button', {type: 'button', className: 'btn outline full', textContent: T('Enviar al time trial «{name}»', {name: t.name})});
+      const b = node('button', {type: 'button', className: 'btn outline full', textContent: T('Enviar al torneo «{name}»', {name: t.name})});
       b.addEventListener('click', async () => {
         b.disabled = true;
         try {
@@ -375,16 +379,19 @@ async function upload() {
       return b;
     });
     $('result').replaceChildren(
-      node('p', {className: 'help', textContent: result.runs.length ? T('Guardada en Entrenamiento con {n} bajada(s):', {n: result.runs.length}) :
-        T('Guardada en Entrenamiento, pero no hay en ella ninguna bajada completa de un circuito.')}),
+      node('p', {className: 'help', textContent: result.runs.length ? T('Guardada en Mis bajadas con {n} bajada(s):', {n: result.runs.length}) :
+        T('Guardada en Mis bajadas, pero no hay en ella ninguna bajada completa de un circuito.')}),
       ...lines, ...send,
-      node('a', {className: 'btn outline full', href: './entrenamiento.html' + (result.runs.length ? '' : '#rutas'), textContent: T('Ver en Entrenamiento')}),
+      node('a', {className: 'btn outline full', href: './entrenamiento.html' + (result.runs.length ? '' : '#rutas'), textContent: T('Ver en Mis bajadas')}),
       node('a', {className: 'btn outline full', href: './circuitos.html?ruta=' + encodeURIComponent(result.activity.id),
         textContent: T('Crear un circuito con esta ruta')}));
     $('resultPanel').hidden = false;
     status(T('Grabación guardada.'), 'success');
     $('resultPanel').scrollIntoView({behavior: 'smooth', block: 'start'});
-  } catch (err) {status(T('No se pudo guardar: {error}', {error: err.message}) + ' ' + T('La grabación sigue en este móvil: vuelve a pulsar Guardar.'), 'error');}
+  } catch (err) {
+    status(err.offline ? T('No se ha guardado: no hay conexión. La grabación sigue en este móvil; vuelve a pulsar «Guardar la grabación» cuando tengas cobertura.') :
+      T('No se ha guardado: {error}', {error: err.message}) + ' ' + T('La grabación sigue en este móvil; vuelve a pulsar «Guardar la grabación».'), 'error');
+  }
   finally {$('stopRec').disabled = false;}
 }
 
