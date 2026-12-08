@@ -230,7 +230,7 @@ async function compare() {
   const worst = data.filter(d => d !== reference).map(d => {
     const lost = segmentTimes(d.profile, gates).map((t, i) => t - referenceTimes[i]);
     const i = lost.indexOf(Math.max(...lost));
-    return T('{run} pierde más en el segmento {n} ({delta})', {run: d.label, n: i + 1, delta: formatDelta(lost[i])});
+    return T('{run} pierde más en el sector {n} ({delta})', {run: d.label, n: i + 1, delta: formatDelta(lost[i])});
   });
   status(worst.length ? worst.join(' · ') + '.' : T('Elige otra bajada para compararla con esta.'), 'success');
 }
@@ -442,7 +442,7 @@ function renderSegments(circuit, data, reference) {
     node('td', {className: 'time', textContent: formatMs(d.run.elapsed_ms) + (d === reference ? '' : ' (' + formatDelta(d.run.elapsed_ms - reference.run.elapsed_ms) + ')')}),
     ...times[n].map((t, i) => node('td', {className: t === best[i] ? 'best' : ''}, [sectorButton(formatMs(t), i)]))]));
   $('segments').replaceChildren(node('table', {className: 'standings'}, [node('thead', {}, [head]), node('tbody', {}, rows)]),
-    node('p', {className: 'help', textContent: T('Pulsa un sector o su tiempo para verlo en amarillo en el mapa. En morado, el mejor tiempo de cada segmento.')}));
+    node('p', {className: 'help', textContent: T('Pulsa un sector o su tiempo para verlo en amarillo en el mapa. En morado, el mejor tiempo de cada sector.')}));
 }
 
 // ---- Your evolution on a circuit: a report of the latest run, the ideal run and the progress ----

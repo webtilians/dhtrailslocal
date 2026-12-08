@@ -34,7 +34,11 @@ let shell = null, catalog = [], fixes = [], stopWatch = null, wakeLock = null, t
 let circuit = null, timer = null, lastFix = null, finished = [], approach = null;
 // While recording, your location goes on to the groups you share it with (grupos.mjs), if any.
 let groupShare = null;
-const status = (message, type = '') => say($('status'), message, type);
+// The notices go under the buttons; an error is brought on screen, as the buttons may be out of view.
+const status = (message, type = '') => {
+  say($('status'), message, type);
+  if (message && type === 'error') $('status').scrollIntoView({behavior: 'smooth', block: 'center'});
+};
 
 // ---- The recording, kept on the device while it goes on (a reload or a crash does not lose it)
 const save = () => {try {localStorage.setItem(KEY, JSON.stringify({fixes}));} catch {}};
@@ -384,7 +388,10 @@ async function upload() {
     $('resultPanel').hidden = false;
     status(T('Grabación guardada.'), 'success');
     $('resultPanel').scrollIntoView({behavior: 'smooth', block: 'start'});
-  } catch (err) {status(T('No se pudo guardar: {error}', {error: err.message}) + ' ' + T('La grabación sigue en este móvil: vuelve a pulsar Guardar.'), 'error');}
+  } catch (err) {
+    status(err.offline ? T('No se ha guardado: no hay conexión. La grabación sigue en este móvil; vuelve a pulsar «Guardar la grabación» cuando tengas cobertura.') :
+      T('No se ha guardado: {error}', {error: err.message}) + ' ' + T('La grabación sigue en este móvil; vuelve a pulsar «Guardar la grabación».'), 'error');
+  }
   finally {$('stopRec').disabled = false;}
 }
 

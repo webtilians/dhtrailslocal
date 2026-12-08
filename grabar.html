@@ -43,6 +43,7 @@
       <button id="startRec" class="btn primary full rec-button" type="button">● Empezar a grabar</button>
       <button id="stopRec" class="btn outline full rec-button" type="button" hidden>■ Terminar y guardar</button>
       <button id="discard" class="text-btn danger" type="button" hidden>Descartar la grabación</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
       <label class="check-row rec-voice"><input id="voice" type="checkbox" checked> <span>Decir en voz alta la salida, cada sector frente a tu mejor tiempo y la meta (con auriculares o el móvil cerca del oído)</span></label>
       <p id="screenNote" class="help"></p>
       <p id="groupNote" class="help share-note" hidden></p>
@@ -53,7 +54,6 @@
     <div class="panel-content" id="result"></div>
   </section>
 </div>
-<p id="status" class="status" role="status" aria-live="polite"></p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="./grabar.mjs"></script>

@@ -36,3 +36,16 @@ test('the browser API client uses its own REST endpoint (not Supabase)',async()=
     if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;
   }
 });
+test('no answer from the server is marked offline, so a page can say there is no connection',async()=>{
+  const originalFetch=globalThis.fetch;
+  const originalStorage=globalThis.localStorage;
+  globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
+  globalThis.fetch=async()=>{throw new TypeError('Failed to fetch')};
+  try {
+    const api=createCloudApi({url:'http://127.0.0.1:8000'});
+    await assert.rejects(api.listCircuits(),err=>err.offline===true);
+  }finally{
+    globalThis.fetch=originalFetch;
+    if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;
+  }
+});

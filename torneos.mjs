@@ -30,7 +30,7 @@ async function loadCircuits() {
   // Only approved circuits go into a tournament (riders' ones wait in Circuitos for an organizer).
   const circuits = (await shell.api.listCircuits()).filter(c => c.approved);
   $('tCircuit').replaceChildren(...(circuits.length ? circuits.map(c => node('option', {value: c.id,
-    textContent: c.name + ' · ' + km(distanceSeries(c.points).at(-1)) + ' · ' + T('{n} segmentos', {n: c.sectors.length + 1})})) :
+    textContent: c.name + ' · ' + km(distanceSeries(c.points).at(-1)) + ' · ' + T('{n} sectores', {n: c.sectors.length + 1})})) :
     [node('option', {value: '', textContent: T('Primero guarda o aprueba un circuito en la pestaña Circuitos')})]));
 }
 
@@ -131,7 +131,6 @@ async function start() {
     const ok = !!shell.me?.organizer;
     $('workspace').hidden = !ok;
     $('notAllowed').hidden = ok;
-    if (!ok && shell.api && !shell.me) shell.askLogin(T('Entra con tu cuenta de organizador para crear torneos.'));
     return ok;
   };
   shell.onUser(() => {if (allowed()) Promise.all([loadCircuits(), loadTournaments()]).catch(err => status(err.message, 'error'));});

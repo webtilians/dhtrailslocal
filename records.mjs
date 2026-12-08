@@ -110,7 +110,6 @@ async function start() {
     const ok = !!shell.me;
     $('workspace').hidden = !ok;
     $('notAllowed').hidden = ok;
-    if (!ok && shell.api) shell.askLogin(T('Entra con tu cuenta para ver los récords de los circuitos.'));
     return ok;
   };
   shell.onUser(() => {if (allowed()) loadSeats().catch(err => status(err.message, 'error'));});

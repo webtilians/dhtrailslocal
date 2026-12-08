@@ -598,7 +598,6 @@ async function start() {
     $('signedOut').hidden = !!shell.me;
     if (!shell.me) {
       groups = []; openId = null; clearInterval(pollTimer); await syncGps();
-      if (shell.api) shell.askLogin(T('Entra con tu cuenta para ver a tus amigos y tus grupos.'));
       return;
     }
     await loadGroups();
