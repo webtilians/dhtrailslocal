@@ -41,6 +41,24 @@
         <div id="videoDockB" class="video-dock" hidden></div>
       </div>
       <p id="pairGap" class="pair-gap" hidden></p>
+      <!-- The videos are chosen and changed right here, under the map, where they are watched (entrenamiento.mjs). -->
+      <div id="videoBar" class="video-bar">
+        <div class="video-slot">
+          <label class="file-input video-pick" for="videoFile"><span class="upload">▶</span><span><b id="videoPick">Añadir el vídeo de la GoPro</b><small id="videoName">El MP4 de la cámara (o cualquier vídeo). No se sube: se ve desde tu dispositivo</small></span><span id="videoTag" class="caps video-tag"></span></label>
+          <input id="videoFile" type="file" accept="video/mp4,.mp4,.lrv" hidden>
+          <p id="videoInfo" class="help" role="status" aria-live="polite">La GoPro guarda en el vídeo su GPS con la hora exacta: así encontramos tu bajada en él y lo movemos junto al mapa y las gráficas. Pulsa la gráfica, un sector o una frenada para saltar a ese momento.</p>
+          <div id="videoActions" class="action-row" hidden></div>
+        </div>
+        <div id="secondVideo" class="video-slot" hidden>
+          <label class="file-input video-pick" for="videoFileB"><span class="upload">⧉</span><span><b id="videoPickB">Comparar con otro vídeo</b><small id="videoNameB">Otra bajada del mismo circuito: tuya de otro día o de un amigo que te pase su vídeo</small></span></label>
+          <input id="videoFileB" type="file" accept="video/mp4,.mp4,.lrv" hidden>
+          <form id="youtubeForm" class="youtube-form" autocomplete="off">
+            <input id="youtubeUrl" type="text" inputmode="url" placeholder="…o pega el enlace de un vídeo de YouTube" aria-label="Enlace de un vídeo de YouTube">
+            <button class="btn outline small" type="submit">Cargar</button>
+          </form>
+          <p id="videoInfoB" class="help" role="status" aria-live="polite">Pon los dos donde quieras (cada uno con su barra, o los dos a la vez pulsando un sector, una frenada o una nota) y dale a ▶: cada uno sigue a su ritmo con su propia información, y debajo ves cuánto le saca uno al otro desde ese punto.</p>
+        </div>
+      </div>
       <div class="map-footer"><span id="mapSelection" role="status" aria-live="polite">Pulsa una gráfica para localizar un punto o un sector de la tabla para resaltar su tramo.</span><button id="clearMapSelection" class="text-btn" type="button" hidden>Quitar selección</button></div>
       <div class="replay">
         <button id="replayPlay" class="btn outline small" type="button">▶ Reproducir</button>
@@ -104,29 +122,17 @@
         </div>
       </section>
     </div>
-    <section class="panel">
-      <div class="panel-title"><h2><span>Vídeo</span></h2><span class="caps" id="videoTag">GOPRO</span></div>
+    <!-- What the camera felt in the run of video 1; the players themselves go beside the map once chosen. -->
+    <section class="panel" id="videoPanel" hidden>
+      <div class="panel-title"><h2><span>Momentos del vídeo</span></h2></div>
       <div class="panel-content">
-        <label class="file-input" for="videoFile"><span class="upload">▶</span><span><b>Añadir el vídeo de la GoPro</b><small id="videoName">El MP4 de la cámara (o cualquier vídeo). No se sube: se ve desde tu dispositivo</small></span></label>
-        <input id="videoFile" type="file" accept="video/mp4,.mp4,.lrv" hidden>
-        <p id="videoInfo" class="help" role="status" aria-live="polite">La GoPro guarda en el vídeo su GPS con la hora exacta: así encontramos tu bajada en él y lo movemos junto al mapa y las gráficas. Pulsa la gráfica, un sector o una frenada para saltar a ese momento.</p>
-        <div id="videoActions" class="action-row" hidden></div>
-        <div id="videoBox" class="video-box" hidden>
+        <div id="videoBox" class="video-box">
           <video id="video" controls playsinline preload="metadata"></video>
           <div id="videoMarks" class="video-marks" hidden role="group" aria-label="Sectores, frenadas y notas de la bajada del vídeo"></div>
           <p id="videoHud" class="video-hud" aria-live="off"></p>
-          <div id="videoMoments" class="moments"></div>
-        </div>
-        <div id="secondVideo" class="second-video" hidden>
-          <label class="file-input" for="videoFileB"><span class="upload">⧉</span><span><b>Comparar con otro vídeo</b><small id="videoNameB">Otra bajada del mismo circuito: tuya de otro día o de un amigo que te pase su vídeo</small></span></label>
-          <input id="videoFileB" type="file" accept="video/mp4,.mp4,.lrv" hidden>
-          <form id="youtubeForm" class="youtube-form" autocomplete="off">
-            <input id="youtubeUrl" type="text" inputmode="url" placeholder="…o pega el enlace de un vídeo de YouTube" aria-label="Enlace de un vídeo de YouTube">
-            <button class="btn outline small" type="submit">Cargar</button>
-          </form>
-          <p id="videoInfoB" class="help" role="status" aria-live="polite">Pon los dos donde quieras (cada uno con su barra, o los dos a la vez pulsando un sector, una frenada o una nota) y dale a ▶: cada uno sigue a su ritmo con su propia información, y debajo ves cuánto le saca uno al otro desde ese punto.</p>
           <video id="videoB" controls playsinline muted preload="metadata" hidden></video>
           <p id="videoHudB" class="video-hud" aria-live="off"></p>
+          <div id="videoMoments" class="moments"></div>
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-// DH Trails v0.8 — the app for Android, installed without the Play Store, and DH Trails on an iPhone meanwhile.
+// DH Trails v0.8 — the app for Android, installed without the Play Store, and the iPhone's from the App Store.
 import {$, say, startShell} from './app-shell.mjs';
 
 const page = location.origin + location.pathname;
