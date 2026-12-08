@@ -196,15 +196,41 @@ input[type=date],input[type=number]{color-scheme:dark}
 .own-controls .own-play{background:#2a5a82;color:#fff}
 .own-controls button:focus-visible{outline:2px solid #ffe066;outline-offset:1px}
 main.wide-page{max-width:1900px}
-.layout.training{grid-template-columns:minmax(0,1fr)}
-.layout.training .side-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start;gap:18px}
 .title-actions{display:flex;align-items:center;gap:12px}
-/* Training: the charts under the map, each with its ▲ ▼ to move it; on a phone the title goes over two lines. */
-.layout.training .panel-title{flex-wrap:wrap}.layout.training .title-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+/* Mis bajadas: on a phone a panel's title goes over two lines. */
+#workspace .panel-title{flex-wrap:wrap}#workspace .title-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
 .chart-panels .caps{white-space:normal;text-align:right}
-.order-btns{display:flex;gap:4px}
-.order-btn{width:34px;height:34px;padding:0;border:1px solid #365778;border-radius:5px;background:#112b40;color:#cfe6f8;font-size:13px;line-height:1}
-.order-btn:disabled{opacity:.35;cursor:default}
+/* What opens: upload and record at the top; your last run and your circuits; then the upload block and your rides. */
+.home-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.home-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.last-run{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px}
+.last-run b{font:900 46px/1 'Barlow Condensed',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.last-run span{color:#8baeca;font-size:14px;font-weight:700}
+.last-vs,.last-place{margin:0 0 4px;color:#cfe6f8;font-size:14px;line-height:1.5}
+#lastRun .action-row{margin-top:14px}#lastRun .action-row .btn{flex:0 0 auto;min-width:180px}
+.circuit-rows{display:flex;flex-direction:column;gap:8px}
+.circuit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:1px solid #2a4a68;border-radius:7px;background:#102b42;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.circuit-row:hover{background:#153b5a;border-color:#46b3ff}
+.circuit-row:focus-visible{outline:2px solid #ffe066;outline-offset:1px}
+.circuit-row-text{min-width:0}
+.circuit-row-text b,.circuit-row-text small{display:block}
+.circuit-row-text b{font-size:15px;overflow-wrap:anywhere}
+.circuit-row-text small{margin-top:3px;color:#8baeca;font-size:12px;line-height:1.5}
+.circuit-row-go{flex:0 0 auto;color:#50bfff;font-size:13px;font-weight:800;white-space:nowrap}
+.friends-note{margin:14px 0 0}
+/* Comparar: back to Mis bajadas and the circuit; the map; one tab at a time (two side by side on a computer). */
+.compare-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:18px}
+.compare-head select{flex:1 1 260px;width:auto;max-width:560px}
+.chart-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:-18px}
+.chart-tabs::-webkit-scrollbar{display:none}
+.chart-tabs button{flex:0 0 auto;padding:11px 16px 10px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;background:none;color:#a4b9cd;font:800 16px/1 'Barlow Condensed',sans-serif;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.chart-tabs button:hover{color:#fff}
+.chart-tabs button[aria-selected=true]{background:var(--panel);border-color:var(--line);color:#fff;box-shadow:inset 0 3px 0 #2daaff}
+.chart-tabs button:focus-visible{outline:2px solid #ffe066;outline-offset:-2px}
+.chart-panels{display:grid;gap:18px;align-items:start}
+.chart-panels .tab-page>.panel:first-child{border-top-left-radius:0}
+@media(min-width:1100px){.chart-panels.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.home-grid{grid-template-columns:1fr}}
 .pair-gap{margin:0;padding:10px 17px;border-bottom:1px solid var(--line);background:#0b2639;font-size:14px;line-height:1.5;color:#dceaf7}
 .pair-gap b{color:#ffe066}
 .pair-gap .chip{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 2px;vertical-align:0}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {idealRun, sectorDeltas, progressSeries, runReport, worstStretch} from '../insights.mjs';
+import {idealRun, sectorDeltas, progressSeries, runReport, worstStretch, homeSummary} from '../insights.mjs';
 
 // Three days on a three-sector circuit, a sector a day better than the others.
 const run = (id, day, splits) => ({id, started_at: `2026-10-${String(day).padStart(2, '0')}T10:00:00Z`,
@@ -61,4 +61,22 @@ test('the 100 m where a run loses most, not a long zone', () => {
   assert.equal(worstStretch([]), null);
   // A circuit shorter than the window: all of it.
   assert.deepEqual(worstStretch(stretches.slice(0, 2)), {from: 0, to: 50, ms: 200});
+});
+
+test('Mis bajadas opens with your latest run and your circuits, yours first', () => {
+  const run = (id, circuit, day, ms, mine = true) => ({id, circuit_id: circuit, circuit_name: 'Pista ' + circuit,
+    started_at: `2026-${day}T10:00:00Z`, elapsed_ms: ms, mine});
+  const runs = [run('a1', 'A', '11-12', 201800), run('a2', 'A', '11-18', 192400), run('a3', 'A', '12-02', 196100),
+    run('b1', 'B', '11-30', 150000), run('c1', 'C', '12-05', 99000, false), run('a4', 'A', '12-06', 190000, false)];
+  const records = [{id: 'A', riders: 3, me: {rank: 2}}, {id: 'B', riders: 1, me: null}];
+  const {latest, circuits} = homeSummary(runs, records);
+  assert.equal(latest.id, 'a3');
+  assert.deepEqual(circuits.map(c => c.id), ['A', 'B', 'C']);
+  assert.deepEqual(circuits[0], {id: 'A', name: 'Pista A', mine: 3, friends: 1, best: 192400, last: '2026-12-02T10:00:00Z',
+    place: {rank: 2, riders: 3}});
+  assert.equal(circuits[1].place, null);
+  assert.deepEqual([circuits[2].mine, circuits[2].friends, circuits[2].best], [0, 1, null]);
+  const none = homeSummary([run('x', 'C', '12-05', 99000, false)]);
+  assert.equal(none.latest, null);
+  assert.equal(homeSummary([]).circuits.length, 0);
 });

@@ -1285,6 +1285,22 @@ export const EN = {
   "✓ Hecho": "✓ Done",
   "Graba con el móvil o sube el GPX de tu reloj o de Strava. Buscamos en ella todos los circuitos.": "Record with your phone or upload the GPX from your watch or from Strava. We look for every track in it.",
   "Has subido rutas, pero ninguna pasa entera por un circuito: hace falta ir de la salida a la meta. Si bajaste por uno que no existe, créalo en Circuitos.": "You've uploaded rides, but none rides a whole track: it has to go from the start to the finish. If you rode one that doesn't exist yet, create it in Tracks.",
+  // Mis bajadas and Comparar in two levels (phase 4)
+  "Con ellos podrás comparar tus bajadas con las suyas.": "With them you can compare your runs with theirs.",
+  "Ir a Social": "Go to Social",
+  "Tu primera bajada en este circuito.": "Your first run on this track.",
+  "¡Tu mejor tiempo! {delta} frente a tu mejor anterior.": "Your best time! {delta} against your previous best.",
+  "{delta} sobre tu mejor, del {day}.": "{delta} over your best, from {day}.",
+  "Puesto {place} de {n} en los récords del circuito.": "{place} of {n} in the track's records.",
+  "{n} CIRCUITO(S)": "{n} TRACK(S)",
+  "mejor {time}": "best {time}",
+  "puesto {place} de {n}": "{place} of {n}",
+  "Tu última bajada": "Your last run",
+  "Tus circuitos": "Your tracks",
+  "‹ Mis bajadas": "‹ My runs",
+  "Saltos": "Jumps",
+  "Evolución": "Progress",
+  "Qué ver de las bajadas": "What to see of the runs",
 };
 
 // Server messages that carry a name, a date or a number: [Spanish pattern, its English].
