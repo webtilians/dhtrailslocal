@@ -1,6 +1,7 @@
 // DH Trails v0.8 — shared shell: tabs, account dialog and map helpers for every page.
 import {discoverApi, createCloudApi} from './api-client.mjs';
 import {T, dec, lang, locale, setLang, tServer, translatePage} from './i18n.mjs';
+import {sectorName} from './sector-comparison.mjs';
 
 export const $ = id => document.getElementById(id);
 export function node(tag, props = {}, children = []) {
@@ -11,6 +12,33 @@ export function node(tag, props = {}, children = []) {
 export function say(el, message, type = '') {
   el.textContent = message;
   el.className = (el.dataset.base || el.className.split(' ')[0]) + (type ? ' ' + type : '');
+  placeNotice(el, message);
+}
+
+// A notice goes next to the button that caused it. Each page has one status line at its foot; when it answers
+// something the rider has just done inside a card (a click or a chosen file, under a minute ago), it moves to the
+// bottom of that card and scrolls into view, so nobody has to look for it at the end of the page. Anything else
+// (what a page says while it loads) stays at the foot. Only the cards written in the page itself count: one a
+// page draws later can be redrawn, and would take the status line with it.
+const STATIC_PANELS = new WeakSet(document.querySelectorAll('main .panel'));
+let lastAction = {el: null, at: 0};
+const noteAction = el => { if (el) lastAction = {el, at: Date.now()}; };
+document.addEventListener('click', e => noteAction(e.target.closest?.('button, a, label, summary, input, select, [role="button"]')), true);
+document.addEventListener('change', e => noteAction(e.target), true);
+function placeNotice(el, message) {
+  if (el.id !== 'status') return;
+  if (!el.statusHome) {
+    if (el.parentElement?.tagName !== 'MAIN') return;
+    el.statusHome = document.createComment(' status ');
+    el.before(el.statusHome);
+  }
+  const action = lastAction.el?.isConnected && Date.now() - lastAction.at < 60000 ? lastAction.el : null;
+  const panel = message && action?.closest('main .panel');
+  if (panel && STATIC_PANELS.has(panel) && !panel.closest('[hidden]')) {
+    if (panel.lastElementChild !== el) panel.append(el);
+    el.classList.add('in-panel');
+    requestAnimationFrame(() => el.scrollIntoView({block: 'nearest', behavior: 'smooth'}));
+  } else if (el.previousSibling !== el.statusHome) el.statusHome.after(el);
 }
 
 // iPhone and iPad (an iPad says it is a Mac, but a Mac has no touch screen).
@@ -19,19 +47,36 @@ const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform 
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const INSTALLED = NATIVE || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 
-// The board, time trial, training, recording, social (friends and groups) and circuits are for everyone (riders draw the circuits of their
-// area too); tournaments only for the organization. The page to download the app for Android or iPhone, everywhere but in the app itself
-// (installed from the browser it is still the web: the app records with the screen off).
+// The menu: five destinations, the same for everyone, at the bottom of a phone's screen and along the top on a
+// computer, with Grabar in the middle. A computer does not record rides, so there it offers to upload one instead
+// (in Mis bajadas). Rankings holds the records and the tournament (records.html and index.html, as two tabs).
+const ICONS = {
+  home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  runs: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',
+  record: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/>',
+  upload: '<path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M4 20h16"/>',
+  rankings: '<path d="M4 20h16M6 20v-6h4v6M10 20V9h4v11M14 20v-8h4v8"/>',
+  social: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 13.6A6.5 6.5 0 0 1 21.5 20"/>',
+};
+const icon = name => node('span', {className: 'nav-icon', ariaHidden: 'true',
+  innerHTML: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>'});
+const RECORDS_HERE = NATIVE || !!window.matchMedia?.('(pointer: coarse)').matches;
 const TABS = [
-  {href: './tablon.html', label: T('Tablón'), page: 'tablon'},
-  {href: './index.html', label: T('Time trial'), page: 'timetrial'},
-  {href: './entrenamiento.html', label: T('Entrenamiento'), page: 'entrenamiento'},
-  {href: './grabar.html', label: T('Grabar'), page: 'grabar'},
-  {href: './social.html', label: T('Social'), page: 'social'},
-  {href: './records.html', label: T('Récords'), page: 'records'},
+  {href: './tablon.html', label: T('Inicio'), icon: 'home', pages: ['tablon']},
+  {href: './entrenamiento.html', label: T('Mis bajadas'), icon: 'runs', pages: ['entrenamiento']},
+  RECORDS_HERE ? {href: './grabar.html', label: T('Grabar'), icon: 'record', pages: ['grabar'], main: true} :
+    {href: './entrenamiento.html#subir', label: T('Subir ruta'), icon: 'upload', pages: [], main: true, upload: true},
+  {href: './records.html', label: T('Rankings'), icon: 'rankings', pages: ['records', 'timetrial', 'circuitos'], rankings: true},
+  {href: './social.html', label: T('Social'), icon: 'social', pages: ['social']},
+];
+// The account menu, opened from your name: the rest of the pages and the settings. The circuits editor is for
+// every rider; the tournaments only for the organization; the app's page everywhere but in the app itself.
+const MENU = [
+  {href: './cuenta.html', label: T('Tu cuenta'), page: 'cuenta', signedIn: true},
   {href: './circuitos.html', label: T('Circuitos'), page: 'circuitos'},
   {href: './torneos.html', label: T('Torneos'), page: 'torneos', admin: true},
   {href: './app.html', label: T('Descargar la app'), page: 'app', web: true},
+  {href: './privacidad.html', label: T('Privacidad'), page: 'privacidad'},
 ];
 
 export async function startShell(page) {
@@ -69,48 +114,92 @@ export async function startShell(page) {
     button.addEventListener('click', () => {if (code !== lang) setLang(code);});
     return button;
   }));
+  const menu = node('div', {className: 'account-menu', id: 'accountMenu', hidden: true});
+  const closeMenu = () => {menu.hidden = true; account.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false');};
+  document.addEventListener('click', e => {if (!menu.hidden && !account.contains(e.target)) closeMenu();});
+  document.addEventListener('keydown', e => {if (e.key === 'Escape' && !menu.hidden) closeMenu();});
   nav.className = 'nav';
   nav.append(node('a', {className: 'logo', href: './tablon.html'}, [
     node('div', {className: 'flag', textContent: '▦', ariaHidden: 'true'}),
     node('div', {}, [node('strong', {innerHTML: 'DH<span>TRAILS</span> LOCAL'}), node('small', {textContent: 'DOWNHILL PERFORMANCE LAB'})])]),
     tabs, account);
+  document.body.classList.add('has-tabbar');
+  // Rankings: the records, the tournament and the circuits, as tabs of one destination (each still its own page).
+  if (['records', 'timetrial', 'circuitos'].includes(page)) {
+    const sub = node('nav', {className: 'subtabs'}, [['./records.html', T('Récords'), 'records'], ['./index.html', T('Torneo'), 'timetrial'],
+      ['./circuitos.html', T('Circuitos'), 'circuitos']].map(([href, label, p]) => {
+      const a = node('a', {href, textContent: label, className: p === page ? 'selected' : ''});
+      if (p === page) a.setAttribute('aria-current', 'page');
+      return a;
+    }));
+    sub.setAttribute('aria-label', T('Rankings'));
+    document.querySelector('main')?.prepend(sub);
+  }
   const dialog = authDialog(shell);
+  // Without an account each page says what it is for, with a button to sign in (data-login) or to
+  // create the account (data-login="signup"): the dialog opens only when asked, never by itself.
+  document.querySelectorAll('[data-login]').forEach(b => b.addEventListener('click', () => shell.askLogin('', b.dataset.login || 'login')));
   document.body.append(dialog);
 
   const draw = () => {
-    tabs.replaceChildren(...TABS.filter(t => (!t.admin || shell.me?.organizer) && !(t.web && NATIVE)).map(t => {
-      const link = node('a', {href: t.href, textContent: t.label, className: t.page === page ? 'selected' : ''});
-      if (t.page === 'social' && shell.pending) {
+    document.querySelectorAll('[data-login]').forEach(b => {b.hidden = !shell.api || !!shell.me;});
+    tabs.replaceChildren(...TABS.map(t => {
+      const here = t.pages.includes(page);
+      // Rankings opens the records; without an account, the tournament (the records need one).
+      const link = node('a', {href: t.rankings && !shell.me ? './index.html' : t.href,
+        className: 'nav-tab' + (here ? ' selected' : '') + (t.main ? ' main' : '')}, [icon(t.icon), node('span', {className: 'nav-label', textContent: t.label})]);
+      if (here) link.setAttribute('aria-current', 'page');
+      // Already in Mis bajadas: «Subir ruta» opens the file chooser straight away.
+      if (t.upload && $('quickUpload')) link.addEventListener('click', e => {e.preventDefault(); $('quickUpload').click();});
+      if (t.icon === 'social' && shell.pending) {
         link.append(node('em', {className: 'nav-badge', textContent: String(shell.pending)}));
         link.title = T('Tienes solicitudes o invitaciones pendientes');
       }
       return link;
     }));
-    account.replaceChildren(languages);
+    const items = MENU.filter(m => (!m.signedIn || shell.me) && (!m.admin || shell.me?.organizer) && !(m.web && NATIVE))
+      .map(m => node('a', {href: m.href, textContent: m.label, className: m.page === page ? 'selected' : ''}));
     if (installPrompt) {
-      const install = node('button', {type: 'button', className: 'btn outline', textContent: T('Instalar app'),
+      const install = node('button', {type: 'button', textContent: T('Instalar app'),
         title: T('Como una app en el móvil o el ordenador; en Android aparece al compartir un GPX desde otra app')});
       install.addEventListener('click', async () => {const prompt = installPrompt; installPrompt = null; draw(); await prompt.prompt();});
-      account.append(install);
+      items.push(install);
     } else if (iosHelp) {
-      const install = node('button', {type: 'button', className: 'btn outline', textContent: T('Instalar app')});
-      install.addEventListener('click', () => iosHelp.showModal());
-      account.append(install);
+      const install = node('button', {type: 'button', textContent: T('Instalar app')});
+      install.addEventListener('click', () => {closeMenu(); iosHelp.showModal();});
+      items.push(install);
     }
-    if (!shell.api) return;
-    if (shell.me) {
-      account.append(shell.me.local ? node('span', {className: 'who', textContent: T('Este PC')}) :
-        node('a', {className: 'who', href: './cuenta.html', title: T('Tu cuenta'), textContent: shell.me.display_name || shell.me.email}));
+    items.push(node('div', {className: 'menu-row'}, [node('span', {textContent: T('Idioma')}), languages]));
+    const toggle = node('button', {type: 'button', className: 'account-btn'});
+    for (const [name, value] of [['aria-haspopup', 'true'], ['aria-expanded', 'false'], ['aria-controls', 'accountMenu']]) toggle.setAttribute(name, value);
+    toggle.addEventListener('click', () => {menu.hidden = !menu.hidden; toggle.setAttribute('aria-expanded', String(!menu.hidden));});
+    account.replaceChildren();
+    if (shell.api && shell.me) {
+      toggle.append(node('span', {className: 'who', textContent: shell.me.local ? T('Este PC') : shell.me.display_name || shell.me.email}), node('span', {className: 'caret', textContent: '▾', ariaHidden: 'true'}));
+      toggle.title = T('Tu cuenta');
       if (!shell.me.local) {
-        const out = node('button', {type: 'button', className: 'text-btn', textContent: T('Salir')});
-        out.addEventListener('click', async () => {await shell.api.signOut(); shell.setUser(null);});
-        account.append(out);
+        const out = node('button', {type: 'button', className: 'menu-out', textContent: T('Salir')});
+        out.addEventListener('click', async () => {closeMenu(); await shell.api.signOut(); shell.setUser(null);});
+        items.push(out);
       }
+      account.append(toggle);
     } else {
-      const enter = node('button', {type: 'button', className: 'btn outline', textContent: T('Entrar')});
-      enter.addEventListener('click', () => shell.askLogin());
-      account.append(enter);
+      // Without an account: «Entrar» at hand, and the menu (language, the app, privacy) beside it.
+      toggle.append(node('span', {textContent: '☰', ariaHidden: 'true'}));
+      toggle.setAttribute('aria-label', T('Menú'));
+      toggle.title = T('Menú');
+      if (shell.api) {
+        const enter = node('button', {type: 'button', className: 'btn outline', textContent: T('Entrar')});
+        enter.addEventListener('click', () => shell.askLogin());
+        const join = node('button', {type: 'button', textContent: T('Crear cuenta')});
+        join.addEventListener('click', () => {closeMenu(); shell.askLogin('', 'signup');});
+        items.unshift(join);
+        account.append(enter);
+      }
+      account.append(toggle);
     }
+    menu.replaceChildren(...items);
+    account.append(menu);
   };
   shell.setUser = user => {shell.me = user; draw(); shell.listeners.forEach(fn => fn(user)); shell.refreshPending();};
   // What waits in Social, for the menu; it never holds the page up.
@@ -123,7 +212,7 @@ export async function startShell(page) {
     if (shell.pending !== before) draw();
   };
   shell.onUser = fn => shell.listeners.push(fn);
-  shell.askLogin = (message = '') => {dialog.querySelector('.auth-note').textContent = message; dialog.showModal();};
+  shell.askLogin = (message = '', mode = 'login') => {dialog.querySelector('.auth-note').textContent = message; dialog.setMode(mode); dialog.showModal();};
   draw();
 
   const config = await discoverApi();
@@ -251,6 +340,7 @@ function authDialog(shell) {
     finally {submit.disabled = false;}
   });
   setMode('login');
+  dialog.setMode = setMode;
   return dialog;
 }
 
@@ -298,7 +388,10 @@ export function drawCircuit(view, circuit, {fit = true, color = '#229fff', weigh
   const pts = circuit.points.map(p => [p[0], p[1]]);
   view.add(L.polyline(pts, {color, weight, opacity: .9}));
   pin(view, pts[0], 'start', T('Salida'));
-  circuit.sectors.forEach((s, i) => pin(view, pts[s.index], 'gate', T('Segmento {n}', {n: i + 1}) + (s.name ? ' · ' + s.name : '')));
+  circuit.sectors.forEach((s, i) => {
+    const label = T('Sector {n}', {n: i + 1}), name = sectorName(s.name);
+    pin(view, pts[s.index], 'gate', label + (name && name !== label ? ' · ' + name : ''));
+  });
   pin(view, pts.at(-1), 'finish', T('Meta'));
   if (fit) view.fit(pts);
   return pts;

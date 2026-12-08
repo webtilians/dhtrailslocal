@@ -1,6 +1,6 @@
 // DH Trails v0.8 — Circuitos (organization): import a route, mark start, finish and segments, save.
 import {parseGps, nearestTrackIndex, buildCircuit, distanceSeries, summarize, detectAttempts, referenceStops, withoutStops} from './gps-engine.mjs';
-import {formatMs} from './sector-comparison.mjs';
+import {formatMs, sectorName} from './sector-comparison.mjs';
 import {circuitChecks} from './circuit-checks.mjs';
 import {$, node, say, startShell, createMap, pin, drawCircuit, km, dateText} from './app-shell.mjs';
 import {T, dec} from './i18n.mjs';
@@ -26,8 +26,8 @@ function drawBar() {
   $('mapBar').hidden = !editing && !ready && !savedNote;
   $('mapBarText').hidden = !editing && !ready;
   $('mapBarText').textContent = !editing ? T('Salida y meta marcadas: ya se puede guardar.') : editing.published ?
-    T('Editando «{name}» (se usa en un torneo): mueve la meta, la salida o los segmentos, o importa otra ruta, y guarda.', {name: editing.name}) :
-    T('Editando «{name}»: mueve la meta, la salida o los segmentos, o importa otra ruta, y guarda.', {name: editing.name});
+    T('Editando «{name}» (se usa en un torneo): mueve la meta, la salida o los sectores, o importa otra ruta, y guarda.', {name: editing.name}) :
+    T('Editando «{name}»: mueve la meta, la salida o los sectores, o importa otra ruta, y guarda.', {name: editing.name});
   $('saveNear').hidden = !ready;
   $('saveNear').textContent = editing ? T('Guardar los cambios') : T('Guardar ruta');
   $('stopEditing').hidden = !editing;
@@ -41,8 +41,8 @@ $('saveNear').addEventListener('click', () => {
 function setTool(next) {
   tool = next;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
-  $('toolHint').textContent = {start: T('Haz clic en la salida'), finish: T('Haz clic en la meta'), gate: T('Haz clic donde acaba un segmento')}[tool] ||
-    T('Elige Salida, Meta o Segmento');
+  $('toolHint').textContent = {start: T('Haz clic en la salida'), finish: T('Haz clic en la meta'), gate: T('Haz clic donde acaba un sector')}[tool] ||
+    T('Elige Salida, Meta o Sector');
 }
 function stats(points, segments) {
   if (!points?.length) {['statDistance', 'statSegments', 'statDescent'].forEach(id => $(id).textContent = '—'); return;}
@@ -67,15 +67,15 @@ function redraw() {
   line(source.map(latlon), '#ffffff', 4);
   if (start !== null && finish !== null) line(source.slice(start, finish + 1).map(latlon), '#ff3fd2', 5);
   if (start !== null) pin(view, latlon(source[start]), 'start', T('Salida · arrastra para ajustar'), at => move('start', 0, at));
-  gates.forEach((g, i) => pin(view, latlon(source[g.index]), 'gate', T('Fin del segmento {n}', {n: i + 1}), at => move('gate', i, at)));
+  gates.forEach((g, i) => pin(view, latlon(source[g.index]), 'gate', T('Fin del sector {n}', {n: i + 1}), at => move('gate', i, at)));
   if (finish !== null) pin(view, latlon(source[finish]), 'finish', T('Meta · arrastra para ajustar'), at => move('finish', 0, at));
   // Segment list: Salida → boundaries (renamable) → Meta.
-  if (start === null) list.append(node('p', {className: 'placeholder', textContent: T('Marca la salida, la meta y, entre medias, dónde acaba cada segmento.')}));
+  if (start === null) list.append(node('p', {className: 'placeholder', textContent: T('Marca la salida, la meta y, entre medias, dónde acaba cada sector.')}));
   else {
     list.append(node('div', {className: 'item', textContent: T('Salida')}));
     gates.forEach((g, i) => {
       const name = node('input', {value: g.name, maxLength: 70, ariaLabel: T('Nombre del límite {n}', {n: i + 1})});
-      name.addEventListener('change', () => {draft.gates[i].name = name.value.trim() || T('Segmento {n}', {n: i + 1});});
+      name.addEventListener('change', () => {draft.gates[i].name = name.value.trim() || T('Sector {n}', {n: i + 1});});
       const remove = node('button', {type: 'button', textContent: '✕', title: T('Quitar este límite')});
       remove.addEventListener('click', () => {snapshot(); draft.gates.splice(i, 1); redraw();});
       list.append(node('div', {className: 'item'}, [node('small', {textContent: T('Fin seg. {n}', {n: i + 1})}), name, remove]));
@@ -115,7 +115,7 @@ function checkCoverage(checks) {
   coverageTimer = setTimeout(async () => {
     const coverage = await shell.api.circuitCoverage(line, editing?.id ?? null).catch(() => null);
     if (version !== coverageVersion || !coverage) return;
-    renderChecks([{level: 'info', text: T('La salida y la meta deciden el tiempo de cada bajada: ponlas donde el GPS tenga buena cobertura, a cielo abierto. Si falla en el límite de un segmento, solo cambia el reparto entre sectores.')},
+    renderChecks([{level: 'info', text: T('La salida y la meta deciden el tiempo de cada bajada: ponlas donde el GPS tenga buena cobertura, a cielo abierto. Si falla en el límite de un sector, solo cambia el reparto entre sectores.')},
       coverageNote(T('Salida'), coverage.start), coverageNote(T('Meta'), coverage.finish), ...checks]);
   }, 400);
 }
@@ -138,20 +138,20 @@ function place(index) {
   const {start, finish, gates} = draft;
   if (tool === 'start') {
     if (finish !== null && index >= finish - 15) return status(T('La salida debe quedar antes de la meta.'), 'error');
-    if (gates.some(g => g.index <= index + 1)) return status(T('La salida debe quedar antes de los segmentos.'), 'error');
+    if (gates.some(g => g.index <= index + 1)) return status(T('La salida debe quedar antes de los sectores.'), 'error');
     snapshot(); draft.start = index;
   } else if (tool === 'finish') {
     if (start === null) return status(T('Marca primero la salida.'), 'error');
-    if (index <= start + 15 || gates.some(g => g.index >= index - 1)) return status(T('La meta debe quedar después de la salida y de los segmentos.'), 'error');
+    if (index <= start + 15 || gates.some(g => g.index >= index - 1)) return status(T('La meta debe quedar después de la salida y de los sectores.'), 'error');
     snapshot(); draft.finish = index;
   } else if (tool === 'gate') {
     if (start === null) return status(T('Marca primero la salida.'), 'error');
     if (index <= start + 1 || (finish !== null && index >= finish - 1) || gates.some(g => Math.abs(g.index - index) < 2))
       return status(T('El límite debe quedar entre la salida y la meta, sin repetir.'), 'error');
     snapshot();
-    draft.gates.push({index, name: T('Segmento {n}', {n: gates.length + 1})});
+    draft.gates.push({index, name: T('Sector {n}', {n: gates.length + 1})});
     draft.gates.sort((a, b) => a.index - b.index);
-  } else return status(T('Elige primero Salida, Meta o Segmento.'), 'error');
+  } else return status(T('Elige primero Salida, Meta o Sector.'), 'error');
   status(T('Bien. Sigue marcando o guarda la ruta cuando estén la salida y la meta.'));
   redraw();
 }
@@ -214,7 +214,7 @@ async function importFile(file) {
       const c = JSON.parse(await file.text());
       if (!Array.isArray(c?.points) || c.points.length < 16 || !Array.isArray(c.sectors)) throw Error(T('El archivo no es un circuito de DH Trails.'));
       source = c.points.map(p => ({lat: p[0], lon: p[1], ele: p[2] ?? null, time: null}));
-      draft = {start: 0, finish: source.length - 1, gates: c.sectors.map((s, i) => ({index: s.index, name: s.name || T('Segmento {n}', {n: i + 1})}))};
+      draft = {start: 0, finish: source.length - 1, gates: c.sectors.map((s, i) => ({index: s.index, name: sectorName(s.name) || T('Sector {n}', {n: i + 1})}))};
       $('circuitName').value = c.name || '';
     } else if (ext === 'gpx' || ext === 'tcx') {
       source = parseGps(await file.text(), ext);
@@ -260,7 +260,7 @@ function cleanReference() {
       .sort((a, b) => a.seconds - b.seconds)[0] || null;
   } catch {}
   if (!clean || !window.confirm(T('La bajada marcada incluye una parada de {min} min (el GPS sigue grabando parado).\n\nEn este mismo archivo hay ' +
-      'otra bajada sin paradas ({time}). ¿Usarla, con los mismos segmentos?\n\nSi cancelas, se guarda la marcada quitando la parada.',
+      'otra bajada sin paradas ({time}). ¿Usarla, con los mismos sectores?\n\nSi cancelas, se guarda la marcada quitando la parada.',
       {min: dec(stopped / 60), time: formatMs(clean.seconds * 1000)}))) return true;
   snapshot();
   draft = {start: clean.startIndex, finish: clean.finishIndex,
@@ -281,7 +281,7 @@ $('saveRoute').addEventListener('click', async () => {
     const repeat = warnings.find(w => w.same);
     if (repeat && !shell.me.organizer) throw Error(repeat.text + ' ' + T('Búscalo en la lista de circuitos.'));
     if (warnings.length && !window.confirm(T('Antes de guardar, revisa:') + '\n\n• ' + warnings.map(w => w.text).join('\n• ') +
-      '\n\n' + T('¿Guardar el circuito así?'))) return feedback(T('No se ha guardado: corrige la salida, la meta o los segmentos y vuelve a guardar.'));
+      '\n\n' + T('¿Guardar el circuito así?'))) return feedback(T('No se ha guardado: corrige la salida, la meta o los sectores y vuelve a guardar.'));
     if (!cleanReference()) return;
     const c = withoutStops(source, draft.start, draft.finish, draft.gates.map(g => ({index: g.index, name: g.name})), []);
     const circuit = buildCircuit($('circuitName').value, c.route, c.start, c.finish, c.sectors, c.zones);
@@ -290,7 +290,7 @@ $('saveRoute').addEventListener('click', async () => {
       circuit.cloud_id = changed.id;
       // A circuit a tournament uses: its entries are timed again, and its standings change.
       if (changed.published && !window.confirm(T('«{name}» se usa en un torneo. Al guardarlo se vuelven a cronometrar {entries} con la salida, la meta y ' +
-          'los segmentos nuevos (cambia su clasificación) y se buscan otra vez las de entrenamiento.\n\n¿Guardar los cambios?', {name: changed.name,
+          'los sectores nuevos (cambia su clasificación) y se buscan otra vez las de entrenamiento.\n\n¿Guardar los cambios?', {name: changed.name,
             entries: changed.entries === 1 ? T('su bajada de torneo') : T('sus {n} bajadas de torneo', {n: changed.entries})})))
         return feedback(T('No se ha guardado.'));
     }
@@ -298,12 +298,12 @@ $('saveRoute').addEventListener('click', async () => {
     await shell.api.saveCircuit(circuit);
     const said = changed ? [T('Circuito «{name}» actualizado.', {name: circuit.name}),
         changed.published ? T('Se están volviendo a cronometrar sus bajadas de torneo y buscando otra vez las de entrenamiento: en unos segundos verás ' +
-          'los tiempos nuevos en Time trial, Entrenamiento y Récords.') : T('Se están buscando otra vez sus bajadas en todas las rutas de entrenamiento.'),
+          'los tiempos nuevos en Torneo, Mis bajadas y Récords.') : T('Se están buscando otra vez sus bajadas en todas las rutas de entrenamiento.'),
         !changed.published && !shell.me.organizer ? T('La organización lo revisará de nuevo para poder usarlo en torneos.') : ''] :
       [T('Circuito «{name}» guardado.', {name: circuit.name}),
         c.seconds >= 30 ? T('Se ha quitado del trazado una parada de {min} min.', {min: dec(c.seconds / 60)}) : '',
         shell.me.organizer ? T('Ya puedes usarlo en un torneo.') : T('Ya cuenta para los entrenamientos de todos; la organización lo revisará para poder usarlo en torneos.'),
-        T('Además se está buscando en todas las rutas de entrenamiento ya subidas: sus bajadas aparecerán en Entrenamiento.')];
+        T('Además se está buscando en todas las rutas de entrenamiento ya subidas: sus bajadas aparecerán en Mis bajadas.')];
     feedback(said.filter(Boolean).join(' '), 'success');
     setEditing(null);
     savedNote = true;
@@ -327,7 +327,7 @@ function startEditing(c) {
   feedback('');
   setEditing(c);
   source = c.points.map(p => ({lat: p[0], lon: p[1], ele: p[2] ?? null, time: null}));
-  draft = {start: 0, finish: source.length - 1, gates: c.sectors.map((s, i) => ({index: s.index, name: s.name || T('Segmento {n}', {n: i + 1})}))};
+  draft = {start: 0, finish: source.length - 1, gates: c.sectors.map((s, i) => ({index: s.index, name: sectorName(s.name) || T('Sector {n}', {n: i + 1})}))};
   history = [];
   $('circuitName').value = c.name;
   $('sourceName').textContent = T('El trazado guardado de {name}', {name: c.name}) + ' · ' + T('{n} puntos', {n: source.length});
@@ -364,7 +364,7 @@ async function loadSaved() {
       c.approved ? node('span', {className: 'badge ok', textContent: T('Aprobado')}) : node('span', {className: 'badge', textContent: T('Pendiente')});
     const row = node('div', {className: 'item'}, [
       node('span', {}, [node('b', {textContent: c.name}), node('small', {textContent: ' · ' + km(distanceSeries(c.points).at(-1)) + ' · ' +
-        T('{n} segmentos', {n: c.sectors.length + 1}) + ' · ' + (c.mine ? T('tuyo') : T('de {name}', {name: c.owner || T('otro piloto')}))}),
+        T('{n} sectores', {n: c.sectors.length + 1}) + ' · ' + (c.mine ? T('tuyo') : T('de {name}', {name: c.owner || T('otro piloto')}))}),
         node('small', {className: 'coverage-line', textContent: coverageLine(c.coverage)})]),
       node('span', {className: 'row-actions'}, [badge, see])]);
     if (shell.me?.organizer && !c.approved) {
@@ -399,7 +399,6 @@ async function start() {
     const ok = !!shell.me;
     $('workspace').hidden = !ok;
     $('notAllowed').hidden = ok;
-    if (!ok && shell.api && !shell.me) shell.askLogin(T('Entra con tu cuenta para crear los circuitos de tu zona.'));
     return ok;
   };
   shell.onUser(() => {if (allowed()) Promise.all([loadSaved(), loadSavedRoutes()]).catch(err => status(err.message, 'error'));});

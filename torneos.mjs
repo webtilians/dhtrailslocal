@@ -30,7 +30,7 @@ async function loadCircuits() {
   // Only approved circuits go into a tournament (riders' ones wait in Circuitos for an organizer).
   const circuits = (await shell.api.listCircuits()).filter(c => c.approved);
   $('tCircuit').replaceChildren(...(circuits.length ? circuits.map(c => node('option', {value: c.id,
-    textContent: c.name + ' · ' + km(distanceSeries(c.points).at(-1)) + ' · ' + T('{n} segmentos', {n: c.sectors.length + 1})})) :
+    textContent: c.name + ' · ' + km(distanceSeries(c.points).at(-1)) + ' · ' + T('{n} sectores', {n: c.sectors.length + 1})})) :
     [node('option', {value: '', textContent: T('Primero guarda o aprueba un circuito en la pestaña Circuitos')})]));
 }
 
@@ -119,7 +119,7 @@ $('newTournament').addEventListener('submit', async event => {
   try {
     const t = await shell.api.createTournament({name: $('tName').value, circuit_id: $('tCircuit').value,
       starts_on: $('tStart').value, ends_on: $('tEnd').value, min_match: Number($('tMatch').value) / 100});
-    say($('createFeedback'), T('Torneo «{name}» creado. Ya aparece en Time trial.', {name: t.name}), 'success');
+    say($('createFeedback'), T('Torneo «{name}» creado. Ya aparece en Rankings, en la pestaña Torneo.', {name: t.name}), 'success');
     await loadTournaments(); await loadCircuits();
   } catch (err) {say($('createFeedback'), T('No se pudo crear: {error}', {error: err.message}), 'error');}
 });
@@ -131,7 +131,6 @@ async function start() {
     const ok = !!shell.me?.organizer;
     $('workspace').hidden = !ok;
     $('notAllowed').hidden = ok;
-    if (!ok && shell.api && !shell.me) shell.askLogin(T('Entra con tu cuenta de organizador para crear torneos.'));
     return ok;
   };
   shell.onUser(() => {if (allowed()) Promise.all([loadCircuits(), loadTournaments()]).catch(err => status(err.message, 'error'));});

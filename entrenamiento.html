@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<title>Entrenamiento | DH Trails Local</title>
+<title>Mis bajadas | DH Trails Local</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -18,8 +18,9 @@
 <nav id="appNav"></nav>
 <main class="wide-page">
 <header class="heading">
-  <div><div class="kicker">DH / ENTRENAMIENTO</div><h1>Sube tus rutas. <span>Compara cada bajada.</span></h1>
-  <p>Sube cualquier GPX: buscamos en él los circuitos de la aplicación y guardamos cada bajada que encontremos. Después superpón bajadas del mismo circuito para ver dónde vas más rápido y dónde pierdes tiempo.</p></div>
+  <div><h1>Mis bajadas</h1>
+  <p class="lead">Sube una ruta: te damos el tiempo de cada bajada y la comparas con otras.</p>
+  <details class="how"><summary>¿Cómo funciona?</summary><p>Sube cualquier GPX: buscamos en él los circuitos de la aplicación y guardamos cada bajada que encontremos. Después superpón bajadas del mismo circuito para ver dónde vas más rápido y dónde pierdes tiempo.</p></details></div>
 </header>
 <section id="needLogin" class="panel notice" hidden><div class="panel-content">
   <p>Para guardar tus rutas y compararlas necesitas una cuenta.</p>
@@ -84,7 +85,7 @@
           <div id="lossList" class="loss-list"></div></div>
       </section>
       <section class="panel" data-chart="segments">
-        <div class="panel-title"><h2><span>Por segmentos</span></h2></div>
+        <div class="panel-title"><h2><span>Por sectores</span></h2></div>
         <div class="panel-content"><div id="segments" class="standings-wrap"><p class="placeholder">Elige bajadas para compararlas.</p></div></div>
       </section>
       <section class="panel" data-chart="speed">
@@ -169,7 +170,7 @@
     </section>
   </aside>
 </div>
-<p id="status" class="status" role="status" aria-live="polite">Las bajadas de entrenamiento son privadas y no cuentan para ningún torneo.</p>
+<p id="status" class="status" role="status" aria-live="polite">Tus bajadas de entrenamiento no cuentan para ningún torneo, pero sí para los récords de cada circuito, y tus amigos las ven en el tablón.</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="./entrenamiento.mjs"></script>

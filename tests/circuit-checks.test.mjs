@@ -30,12 +30,12 @@ test('uphill, short, or with start and finish together', () => {
   assert.match(texts(circuitChecks(loop, 0, loop.length - 1)).join('\n'), /warning: La salida y la meta están a \d+ m/);
 });
 
-test('a hairpin next to a segment end, a short segment, a hole and a GPS spike', () => {
+test('a hairpin next to a sector end, a short sector, a hole and a GPS spike', () => {
   // Down 250 m, a hairpin 15 m across, back up the slope 250 m further down the hill.
   const route = walk([...repeat(50, [-5, 0, -0.5]), ...repeat(3, [0, 5, -0.5]), ...repeat(50, [5, 0, -0.5])]);
   const hairpin = texts(circuitChecks(route, 0, route.length - 1, [{index: 25}, {index: 28}]));
-  assert.ok(hairpin.some(t => /^warning: El fin del segmento 1 está a 15 m de otro paso del trazado \(metro \d+ m\)/.test(t)), hairpin.join('\n'));
-  assert.ok(hairpin.some(t => /^warning: El segmento 2 mide solo 15 m/.test(t)), hairpin.join('\n'));
+  assert.ok(hairpin.some(t => /^warning: El fin del sector 1 está a 15 m de otro paso del trazado \(metro \d+ m\)/.test(t)), hairpin.join('\n'));
+  assert.ok(hairpin.some(t => /^warning: El sector 2 mide solo 15 m/.test(t)), hairpin.join('\n'));
   const holed = walk([...repeat(40, [-5, 0, -0.5]), [-60, 0, -5], ...repeat(40, [-5, 0, -0.5])]);
   assert.match(texts(circuitChecks(holed, 0, holed.length - 1)).join('\n'), /warning: Hay un hueco de 60 m sin puntos en el metro 200 m/);
   const spiked = walk([...repeat(40, [-5, 0, -0.5]), [0, 40, 0], [-5, -40, -0.5], ...repeat(40, [-5, 0, -0.5])]);
