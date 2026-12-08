@@ -21,11 +21,12 @@
   <div><div class="kicker">DH / TIME TRIAL</div><h1>Baja cuando quieras. <span>Gana el más rápido.</span></h1>
   <p>Sube el GPX de tu bajada: si sigue el circuito del torneo y la velocidad es creíble, entra al momento en la clasificación. El tiempo lo calcula el servidor con las mismas puertas para todos.</p></div>
 </header>
-<div class="layout">
+<div class="layout tt-layout">
   <aside class="stack">
     <section class="panel">
       <div class="panel-title"><h2><span>Torneo</span></h2><span class="caps" id="tState"></span></div>
       <div class="panel-content">
+        <p id="noOpen" class="save-feedback" hidden></p>
         <select id="tournamentSelect" aria-label="Torneo"><option value="">Cargando torneos…</option></select>
         <p id="tInfo" class="help"></p>
       </div>
@@ -33,6 +34,7 @@
     <section class="panel">
       <div class="panel-title"><h2><span>Participa</span></h2></div>
       <div class="panel-content">
+        <p id="closedNote" class="help" hidden>Este torneo ya terminó: no se pueden subir más bajadas.</p>
         <div id="needLogin" hidden>
           <p class="help">Para subir tus bajadas necesitas una cuenta. La clasificación es pública.</p>
           <button id="loginButton" class="btn primary full" type="button">Entrar o crear cuenta</button>
@@ -42,9 +44,11 @@
           <div class="action-row"><input id="displayName" maxlength="30" autocomplete="nickname" placeholder="Ej. Rider Uno"><button id="saveName" class="btn outline" type="button">Guardar</button></div>
         </div>
         <div id="uploadBox" hidden>
-          <label class="file-input" for="entryFile"><span class="upload">↥</span><span><b>Sube tu bajada</b><small id="entryFileName">GPX / TCX del día de la bajada</small></span></label>
-          <input id="entryFile" type="file" accept=".gpx,.tcx,.fit" hidden>
-          <button id="submitEntry" class="btn primary full cloud-spaced" type="button">Enviar al time trial</button>
+          <div id="entryForm">
+            <label class="file-input" for="entryFile"><span class="upload">↥</span><span><b>Sube tu bajada</b><small id="entryFileName">GPX / TCX del día de la bajada</small></span></label>
+            <input id="entryFile" type="file" accept=".gpx,.tcx,.fit" hidden>
+            <button id="submitEntry" class="btn primary full cloud-spaced" type="button">Enviar al time trial</button>
+          </div>
           <div id="entryResult" class="results"></div>
           <div class="box-heading">Mis bajadas en este torneo</div>
           <div id="myEntries" class="items"><p class="placeholder">Todavía no has enviado bajadas.</p></div>
@@ -61,7 +65,7 @@
     <section class="panel map-panel">
       <div class="panel-title"><h2><span>Clasificación</span></h2><span class="caps" id="boardTag">—</span></div>
       <div id="map" aria-label="Mapa del circuito del torneo"></div>
-      <div class="map-footer"><span><i class="dot blue"></i> Circuito</span><span><i class="dot green"></i> Más rápido que el líder</span><span><i class="dot red"></i> Más lento que el líder</span><span><i class="dot gold"></i> Límite de segmento</span></div>
+      <div class="map-footer"><span><i class="dot blue"></i> Circuito</span><span><i class="dot green"></i> Más rápido que el líder</span><span><i class="dot red"></i> Más lento que el líder</span><span><i class="dot gold"></i> Límite de sector</span></div>
       <div class="stats"><div><small>Pilotos</small><strong id="statRiders">—</strong></div><div><small>Mejor tiempo</small><strong id="statBest">—</strong></div><div><small>Tiempo ideal</small><strong id="statIdeal" title="Suma de los mejores parciales">—</strong></div></div>
       <div id="standings" class="standings-wrap"><p class="board-empty">Elige un torneo para ver la clasificación.</p></div>
     </section>

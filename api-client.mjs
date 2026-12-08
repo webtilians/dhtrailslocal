@@ -50,9 +50,10 @@ export function createCloudApi(config) {
     if(token)headers.Authorization='Bearer '+token;
     if(body!==undefined&&!form)headers['Content-Type']='application/json';
     let response;
+    // No answer at all (no coverage, or the server down) is marked offline, so a page can say it plainly.
     try{response=await fetch(url+'/api'+path,{
       method,headers,body:body===undefined?undefined:form?body:JSON.stringify(body)
-    })}catch(e){throw new Error(T('No se puede acceder a FastAPI en {url}. ¿Está arrancado python run.py?',{url}))}
+    })}catch(e){throw Object.assign(new Error(T('No se puede acceder a FastAPI en {url}. ¿Está arrancado python run.py?',{url})),{offline:true})}
     if(!response.ok){
       let info;try{info=await response.json()}catch{}
       // The error says its HTTP status too (409, 429...), for the code that tells them apart.

@@ -48,10 +48,10 @@ export function circuitChecks(route, start, finish, gates = [], others = []) {
   again(0, T('La salida'), true);
   again(line.length - 1, T('La meta'), false);
   const bounds = [0, ...gates.map(g => g.index - start).filter(i => i > 0 && i < line.length - 1).sort((a, b) => a - b), line.length - 1];
-  bounds.slice(1, -1).forEach((at, k) => again(at, T('El fin del segmento {n}', {n: k + 1})));
+  bounds.slice(1, -1).forEach((at, k) => again(at, T('El fin del sector {n}', {n: k + 1})));
   bounds.slice(1).forEach((at, k) => {
     const span = d[at] - d[bounds[k]];
-    if (span < 30) warn(T('El segmento {n} mide solo {d}: un reloj apenas da un par de puntos en él.', {n: k + 1, d: m(span)}));
+    if (span < 30) warn(T('El sector {n} mide solo {d}: un reloj apenas da un par de puntos en él.', {n: k + 1, d: m(span)}));
   });
 
   // The GPS of the route the circuit is drawn from: holes (a straight line where the trail may turn)

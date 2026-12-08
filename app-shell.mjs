@@ -1,6 +1,7 @@
 // DH Trails v0.8 — shared shell: tabs, account dialog and map helpers for every page.
 import {discoverApi, createCloudApi} from './api-client.mjs';
 import {T, dec, lang, locale, setLang, tServer, translatePage} from './i18n.mjs';
+import {sectorName} from './sector-comparison.mjs';
 
 export const $ = id => document.getElementById(id);
 export function node(tag, props = {}, children = []) {
@@ -75,9 +76,13 @@ export async function startShell(page) {
     node('div', {}, [node('strong', {innerHTML: 'DH<span>TRAILS</span> LOCAL'}), node('small', {textContent: 'DOWNHILL PERFORMANCE LAB'})])]),
     tabs, account);
   const dialog = authDialog(shell);
+  // Without an account each page says what it is for, with a button to sign in (data-login) or to
+  // create the account (data-login="signup"): the dialog opens only when asked, never by itself.
+  document.querySelectorAll('[data-login]').forEach(b => b.addEventListener('click', () => shell.askLogin('', b.dataset.login || 'login')));
   document.body.append(dialog);
 
   const draw = () => {
+    document.querySelectorAll('[data-login]').forEach(b => {b.hidden = !shell.api || !!shell.me;});
     tabs.replaceChildren(...TABS.filter(t => (!t.admin || shell.me?.organizer) && !(t.web && NATIVE)).map(t => {
       const link = node('a', {href: t.href, textContent: t.label, className: t.page === page ? 'selected' : ''});
       if (t.page === 'social' && shell.pending) {
@@ -123,7 +128,7 @@ export async function startShell(page) {
     if (shell.pending !== before) draw();
   };
   shell.onUser = fn => shell.listeners.push(fn);
-  shell.askLogin = (message = '') => {dialog.querySelector('.auth-note').textContent = message; dialog.showModal();};
+  shell.askLogin = (message = '', mode = 'login') => {dialog.querySelector('.auth-note').textContent = message; dialog.setMode(mode); dialog.showModal();};
   draw();
 
   const config = await discoverApi();
@@ -251,6 +256,7 @@ function authDialog(shell) {
     finally {submit.disabled = false;}
   });
   setMode('login');
+  dialog.setMode = setMode;
   return dialog;
 }
 
@@ -298,7 +304,10 @@ export function drawCircuit(view, circuit, {fit = true, color = '#229fff', weigh
   const pts = circuit.points.map(p => [p[0], p[1]]);
   view.add(L.polyline(pts, {color, weight, opacity: .9}));
   pin(view, pts[0], 'start', T('Salida'));
-  circuit.sectors.forEach((s, i) => pin(view, pts[s.index], 'gate', T('Segmento {n}', {n: i + 1}) + (s.name ? ' · ' + s.name : '')));
+  circuit.sectors.forEach((s, i) => {
+    const label = T('Sector {n}', {n: i + 1}), name = sectorName(s.name);
+    pin(view, pts[s.index], 'gate', label + (name && name !== label ? ' · ' + name : ''));
+  });
   pin(view, pts.at(-1), 'finish', T('Meta'));
   if (fit) view.fit(pts);
   return pts;

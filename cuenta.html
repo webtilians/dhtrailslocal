@@ -19,14 +19,18 @@
 <header class="heading">
   <div><div class="kicker">DH / TU CUENTA</div><h1>Tu cuenta. <span>Y tus datos.</span></h1></div>
 </header>
-<section id="signedOut" class="panel notice" hidden><div class="panel-content">Entra con tu cuenta para verla.</div></section>
+<section id="signedOut" class="panel notice" hidden><div class="panel-content"><p>Entra con tu cuenta para verla.</p><button class="btn primary small" type="button" data-login hidden>Entrar o crear cuenta</button></div></section>
 <div id="signedIn" hidden>
   <section class="panel">
     <div class="panel-title"><h2>Tus <span>datos</span></h2></div>
     <div class="panel-content">
       <p class="account-line"><span>Correo</span> <b id="email"></b></p>
-      <p class="account-line"><span>Nombre en las clasificaciones</span> <b id="name"></b></p>
-      <p class="help">El nombre lo cambias en Time trial, al presentar una bajada.</p>
+      <label for="displayName" class="field-title">Tu nombre de piloto</label>
+      <div class="action-row"><input id="displayName" maxlength="30" autocomplete="nickname" placeholder="Ej. Rider Uno"><button id="saveName" class="btn outline" type="button">Guardar</button></div>
+      <p class="help">Es el nombre con el que te ven los demás pilotos.</p>
+      <p id="nameNote" class="save-feedback" role="status" aria-live="polite" hidden></p>
+      <label class="check-row"><input id="visible" type="checkbox"> <span>Salir en las clasificaciones</span></label>
+      <p id="visibleHelp" class="help"></p>
     </div>
   </section>
   <section class="panel">

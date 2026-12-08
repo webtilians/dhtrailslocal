@@ -184,7 +184,7 @@ async function load(more = false) {
     $('posts').append(c);
   }
   if (!posts.length) $('posts').replaceChildren(node('div', {className: 'panel'}, [node('div', {className: 'panel-content feed-empty'}, [
-    node('p', {textContent: T('Todavía no hay nada en el tablón. Sube una ruta en Entrenamiento o invita allí a tus amigos: sus bajadas saldrán aquí.')}),
+    node('p', {textContent: T('Todavía no hay nada en el tablón. Cuando subas una bajada o añadas amigos en Social, saldrán aquí.')}),
     node('a', {className: 'btn outline small', href: './entrenamiento.html', textContent: T('Ir a Entrenamiento')})])]));
   if (!more && shell.me?.organizer) await loadReports(data.reported);
 }
@@ -225,10 +225,7 @@ async function start() {
   const show = async () => {
     $('workspace').hidden = !shell.me;
     $('signedOut').hidden = !!shell.me;
-    if (!shell.me) {
-      if (shell.api) shell.askLogin(T('Entra con tu cuenta para ver el tablón.'));
-      return;
-    }
+    if (!shell.me) return;
     await load();
   };
   shell.onUser(() => show().catch(err => status(err.message, 'error')));
