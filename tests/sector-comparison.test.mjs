@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareSectorTimes,formatMs,formatDelta} from '../sector-comparison.mjs';
+import {compareSectorTimes,formatMs,formatDelta,sectorName} from '../sector-comparison.mjs';
 
 const circuit={
   id:'circuit-1',cloud_id:'d21adc1e-7e1f-44af-8d40-9be4a4cc9ac0',
@@ -53,4 +53,13 @@ test('rounds time display correctly near minute boundaries',()=>{
   assert.equal(formatMs(null),'—');
   assert.equal(formatDelta(-1450),'−1.5 s');
   assert.equal(formatDelta(0),'±0.0 s');
+});
+
+test('a gate keeps the name a rider gave it; the editor\'s old default «Segmento 2» shows as «Sector 2»', () => {
+  assert.equal(sectorName('Segmento 2'), 'Sector 2');
+  assert.equal(sectorName('segment 3'), 'Sector 3');
+  assert.equal(sectorName('Sector 4'), 'Sector 4');
+  assert.equal(sectorName('El salto'), 'El salto');
+  assert.equal(sectorName('Segmento del salto'), 'Segmento del salto');
+  assert.equal(sectorName(null), '');
 });

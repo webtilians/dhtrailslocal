@@ -28,7 +28,7 @@ function paint(comparison = null) {
   const colors = {faster: '#1ddd93', slower: '#ff6275', equal: '#85caff', unknown: '#9facc0'};
   for (const s of comparison.sectors)
     view.add(L.polyline(pts.slice(s.from, s.to + 1), {color: colors[s.status], weight: 9, opacity: .95}))
-      .bindTooltip(T('Segmento {n}', {n: s.index + 1}) + ' · ' + formatDelta(s.deltaMs), {sticky: true, direction: 'top'});
+      .bindTooltip(T('Sector {n}', {n: s.index + 1}) + ' · ' + formatDelta(s.deltaMs), {sticky: true, direction: 'top'});
 }
 
 function renderStandings() {
@@ -38,7 +38,9 @@ function renderStandings() {
   $('statBest').textContent = rows.length ? formatMs(rows[0].elapsed_ms) : '—';
   $('statIdeal').textContent = formatMs(idealMs(board));
   if (!board) return out.append(node('p', {className: 'board-empty', textContent: T('No hay ningún torneo todavía.')}));
-  if (!rows.length) return out.append(node('p', {className: 'board-empty', textContent: T('Todavía no hay tiempos en este torneo. Sube tu bajada y sé el primero.')}));
+  if (!rows.length) return out.append(node('p', {className: 'board-empty', textContent: {
+    proximo: T('El torneo todavía no ha empezado.'), terminado: T('Nadie tiene tiempo en este torneo.'),
+  }[board.tournament.state] || T('Todavía no hay tiempos en este torneo. Sube tu bajada y sé el primero.')}));
   const circuit = board.circuit, labels = sectorLabels(circuit);
   const head = node('tr', {}, [T('Pos'), T('Piloto'), T('Tiempo'), T('Dif.'), ...labels.map(l => l.short)].map((text, i) =>
     node('th', {textContent: text, title: i > 3 ? labels[i - 4].long : ''})));
@@ -60,7 +62,7 @@ function renderStandings() {
         paint(comparison);
         const worst = comparison.sectors.filter(s => s.deltaMs !== null).sort((a, b) => b.deltaMs - a.deltaMs)[0];
         status(T('{name} frente a {leader}: {delta}', {name: row.pilot, leader: leader.pilot, delta: formatDelta(comparison.totalDeltaMs)}) +
-          (worst && worst.deltaMs > 0 ? T('. Donde más pierde: segmento {n} ({delta}).', {n: worst.index + 1, delta: formatDelta(worst.deltaMs)}) : '.'), 'success');
+          (worst && worst.deltaMs > 0 ? T('. Donde más pierde: sector {n} ({delta}).', {n: worst.index + 1, delta: formatDelta(worst.deltaMs)}) : '.'), 'success');
       } catch (err) {status(err.message, 'error');}
     };
     tr.addEventListener('click', pick);
@@ -76,7 +78,7 @@ async function loadBoard() {
   $('tState').textContent = t ? STATE[t.state] : '';
   $('boardTag').textContent = t ? t.circuit_name.toUpperCase() : '—';
   $('tInfo').textContent = t ? t.circuit_name + ' · ' + km(board.circuit.length_m) + ' · ' +
-    T('{n} segmentos · del {from} al {to} · coincidencia mínima {match} %', {n: board.circuit.sectors.length + 1,
+    T('{n} sectores · del {from} al {to} · coincidencia mínima {match} %', {n: board.circuit.sectors.length + 1,
       from: dateText(t.starts_on), to: dateText(t.ends_on), match: Math.round(t.min_match * 100)}) :
     T('La organización todavía no ha creado ningún torneo.');
   paint();
@@ -89,9 +91,10 @@ async function loadBoard() {
 // the organization has reviewed every entry, with a picture to share.
 function renderResult() {
   const t = board?.tournament, panel = $('resultPanel');
-  panel.hidden = !t || t.state === 'proximo';
-  if (panel.hidden) return;
   const rows = standingsRows(board), out = $('result');
+  // No podium nobody is on once nothing more can come in: the standings say it.
+  panel.hidden = !t || t.state === 'proximo' || (t.state === 'terminado' && !rows.length && daysUntil(t.uploads_until) < 0);
+  if (panel.hidden) return;
   if (t.state === 'activo') {
     const left = daysUntil(t.ends_on);
     $('resultTitle').textContent = T('En curso');
@@ -105,7 +108,8 @@ function renderResult() {
   const why = board.final ? [] : [
     ...(board.pending ? [T('La organización tiene {n} bajada(s) por revisar.', {n: board.pending})] : []),
     ...(daysUntil(t.uploads_until) >= 0 ? [T('Aún se pueden subir bajadas de esos días hasta el {date}.', {date: dateText(t.uploads_until)})] : [])];
-  if (!rows.length) return out.replaceChildren(node('p', {className: 'help result-note', textContent: T('Nadie tiene tiempo en este torneo.')}));
+  if (!rows.length) return out.replaceChildren(node('p', {className: 'help result-note',
+    textContent: T('Nadie tiene tiempo en este torneo.') + (why.length ? ' ' + why.join(' ') : '')}));
   const winner = rows[0];
   const podium = node('div', {className: 'podium'}, rows.slice(0, 3).map((row, i) => node('div', {className: 'podium-step place-' + (i + 1)}, [
     node('b', {className: 'podium-rank', textContent: String(row.rank)}),
@@ -150,7 +154,7 @@ function entryBox(e) {
   else if (e.review_status !== 'approved' && e.review_note) box.append(node('div', {className: 'issue', textContent: tServer(e.review_note)}));
   if (e.notes) box.append(node('div', {className: 'note', textContent: tServer(e.notes)}));
   box.append(node('div', {className: 'splits'}, e.sector_splits_ms.map((ms, i) =>
-    node('div', {className: 'split'}, [node('span', {textContent: T('Segmento {n}', {n: i + 1})}), node('b', {textContent: formatMs(ms)})]))));
+    node('div', {className: 'split'}, [node('span', {textContent: T('Sector {n}', {n: i + 1})}), node('b', {textContent: formatMs(ms)})]))));
   return box;
 }
 
@@ -166,12 +170,27 @@ async function refreshMine() {
 
 function reflectUser() {
   const me = shell.me, t = selected();
-  $('needLogin').hidden = !!me;
-  $('needName').hidden = !me || !!me.display_name;
+  // A finished tournament still takes the runs of its days until uploads_until; after that it is closed.
+  const closed = !!t && t.state === 'terminado' && daysUntil(t.uploads_until) < 0;
+  $('closedNote').hidden = !closed;
+  $('needLogin').hidden = !!me || closed;
+  $('needName').hidden = !me || !!me.display_name || closed;
   $('uploadBox').hidden = !me || !me.display_name;
-  const open = t && t.state !== 'proximo';
-  $('submitEntry').disabled = !open;
-  if (me && t && !open) account(T('El torneo empieza el {date}.', {date: dateText(t.starts_on)}));
+  $('entryForm').hidden = closed;
+  $('submitEntry').disabled = !t || t.state === 'proximo' || closed;
+  if (me && t?.state === 'proximo') account(T('El torneo empieza el {date}.', {date: dateText(t.starts_on)}));
+}
+
+// With no tournament running, say so at the top: the next one, or when the last one ended.
+function renderNoOpen() {
+  const el = $('noOpen'), next = tournaments.find(t => t.state === 'proximo'), last = tournaments.find(t => t.state === 'terminado');
+  el.hidden = !tournaments.length || tournaments.some(t => t.state === 'activo');
+  if (el.hidden) return;
+  el.replaceChildren(T('Ahora no hay ningún torneo abierto.') + ' ' +
+    (next ? T('El próximo, {name}, empieza el {date}.', {name: next.name, date: dateText(next.starts_on)}) :
+      T('El último, {name}, terminó el {date}.', {name: last.name, date: dateText(last.ends_on)})) + ' ' +
+    T('Mientras tanto, las bajadas que subas en Mis bajadas cuentan para el récord de cada circuito.') + ' ',
+    node('a', {href: './records.html', textContent: T('Ver los récords')}));
 }
 
 $('loginButton').addEventListener('click', () => shell.askLogin(T('Entra o crea tu cuenta para participar.')));
@@ -208,11 +227,12 @@ $('submitEntry').addEventListener('click', async () => {
 async function start() {
   shell = await startShell('timetrial');
   if (!shell.api) {
-    $('tInfo').textContent = T('El time trial funciona desde el servidor de DH Trails: abre esta página en su dirección.');
+    $('tInfo').textContent = T('El torneo funciona desde el servidor de DH Trails: abre esta página en su dirección.');
     return;
   }
   shell.onUser(() => {reflectUser(); refreshMine().catch(() => {});});
   tournaments = await shell.api.tournaments();
+  renderNoOpen();
   $('tournamentSelect').replaceChildren(...(tournaments.length ? tournaments.map(t => node('option', {value: t.id,
     textContent: t.name + ' · ' + t.circuit_name + (t.state === 'activo' ? ' · ' + T('en curso') : t.state === 'proximo' ? ' · ' + T('próximo') : '')})) :
     [node('option', {value: '', textContent: T('No hay torneos todavía')})]));
@@ -222,7 +242,7 @@ async function start() {
   view.map.invalidateSize();
   // A route shared from another app on the phone, sent on here from the training page.
   const shared = await takeShared($('entryFile'));
-  if (shared?.file) account(T('Has compartido {file}. Comprueba el torneo y pulsa «Enviar al time trial».', {file: shared.file.name}));
+  if (shared?.file) account(T('Has compartido {file}. Comprueba el torneo y pulsa «Enviar al torneo».', {file: shared.file.name}));
   else if (shared?.missing) account(T('No ha llegado ningún archivo: elígelo con «Sube tu bajada».'), 'error');
   if (shared) $('submitEntry').scrollIntoView({behavior: 'smooth', block: 'center'});
 }

@@ -2,6 +2,13 @@
 // Negative difference means the second (B) attempt is faster than reference (A).
 import {T} from './i18n.mjs';
 
+// A gate's name as shown. The circuit editor used to call them «Segmento 2» by default (most circuits keep it):
+// that, «Sector 2» or «Segment 2» show as «Sector 2» in the page's language; a name a rider wrote stays as it is.
+export function sectorName(name) {
+  const n = /^\s*(?:segmento|segment|sector)\s+(\d+)\s*$/i.exec(name || '')?.[1];
+  return n ? T('Sector {n}', {n: Number(n)}) : name || '';
+}
+
 export function compareSectorTimes(circuit, first, second) {
   if (!circuit || !Array.isArray(circuit.points) || circuit.points.length < 2)
     throw new Error(T('Selecciona un circuito válido.'));
@@ -29,7 +36,7 @@ export function compareSectorTimes(circuit, first, second) {
       index: i,
       from: boundaries[i],
       to: boundaries[i+1],
-      name: circuit.sectors?.[i]?.name || (i === splitsA.length - 1 ? T('Meta') : T('Sector {n}', {n: i+1})),
+      name: sectorName(circuit.sectors?.[i]?.name) || (i === splitsA.length - 1 ? T('Meta') : T('Sector {n}', {n: i+1})),
       firstMs: valid(a) ? a : null,
       secondMs: valid(b) ? b : null,
       deltaMs: delta,

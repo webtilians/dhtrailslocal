@@ -77,3 +77,29 @@ export function worstStretch(stretches, length = 100) {
   }
   return worst;
 }
+
+// What Mis bajadas opens with: your latest run, and each circuit you have runs on (yours, or only your
+// friends'), with how many, your best time and your place in its records (from the records' `me`).
+// Your circuits come first, the one you rode last at the top; then the ones with only friends' runs.
+export function homeSummary(runs, records = []) {
+  const mine = runs.filter(r => r.mine !== false && r.started_at && r.elapsed_ms);
+  const latest = mine.reduce((a, b) => !a || Date.parse(b.started_at) > Date.parse(a.started_at) ? b : a, null);
+  const circuits = new Map();
+  for (const r of runs) {
+    const c = circuits.get(r.circuit_id) || {id: r.circuit_id, name: r.circuit_name, mine: 0, friends: 0, best: null, last: null, place: null};
+    if (r.mine === false) c.friends++;
+    else if (r.started_at && r.elapsed_ms) {
+      c.mine++;
+      if (c.best === null || r.elapsed_ms < c.best) c.best = r.elapsed_ms;
+      if (!c.last || Date.parse(r.started_at) > Date.parse(c.last)) c.last = r.started_at;
+    }
+    circuits.set(r.circuit_id, c);
+  }
+  for (const c of circuits.values()) {
+    const board = records.find(b => b.id === c.id);
+    if (board?.me?.rank) c.place = {rank: board.me.rank, riders: board.riders};
+  }
+  const list = [...circuits.values()].sort((a, b) => (b.mine > 0) - (a.mine > 0) ||
+    (Date.parse(b.last) || 0) - (Date.parse(a.last) || 0) || String(a.name).localeCompare(String(b.name)));
+  return {latest, circuits: list};
+}

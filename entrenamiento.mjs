@@ -5,9 +5,9 @@ import {resample, gapSeries, segmentTimes, circuitPosition, circuitStretch, trai
   from './telemetry.mjs';
 import {lineChart} from './charts.mjs';
 import {distanceSeries} from './gps-engine.mjs';
-import {$, node, say, startShell, takeShared, createMap, km, dateText} from './app-shell.mjs';
+import {$, node, say, startShell, takeShared, createMap, km, dateText, canRecord} from './app-shell.mjs';
 import {cameraGps, readGoproTelemetry, telemetryGpx, videoMoments} from './gopro.mjs';
-import {idealRun, progressSeries, runReport, worstStretch} from './insights.mjs';
+import {idealRun, progressSeries, runReport, worstStretch, homeSummary} from './insights.mjs';
 import {runGates, gatesPassed, beep, unlockSound} from './gate-sounds.mjs';
 import {youtubeLink, YouTubeVideo} from './youtube.mjs';
 import {shakeSeries, matchBumps, samePlace} from './bumps.mjs';
@@ -19,8 +19,11 @@ import {inflateMotion, readMotion, runMoments, roughness} from './motion.mjs';
 const COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500'];
 const view = createMap('map');
 let shell = null, catalog = [], runs = [], picked = [];
-// A run opened from the board (entrenamiento.html?bajada=<id>): shown once, beside your best on its circuit.
-let wantedRun = new URLSearchParams(location.search).get('bajada');
+// A run opened from the board (entrenamiento.html?bajada=<id>) or from «Tu última bajada»: shown once, beside
+// your best on its circuit (openCompare).
+let wantedRun = null;
+// Each circuit's records (the records' list): where you are in each, for Mis bajadas.
+let records = [];
 const profiles = new Map();
 const status = (message, type = '') => say($('status'), message, type);
 // Day and hour tell apart several runs of the same outing.
@@ -96,7 +99,9 @@ function selectPoint(circuit, kilometres, {reveal = true} = {}) {
 }
 
 async function loadRuns(keepCircuit) {
-  runs = await shell.api.trainingRuns(null, {friends: true});
+  const [list, board] = await Promise.all([shell.api.trainingRuns(null, {friends: true}), shell.api.records().catch(() => null)]);
+  runs = list;
+  records = board?.circuits || [];
   const counts = new Map();
   for (const r of runs) {
     const c = counts.get(r.circuit_id) || {mine: 0, friends: 0};
@@ -111,6 +116,7 @@ async function loadRuns(keepCircuit) {
     [node('option', {value: '', textContent: T('Sin bajadas todavía: sube una ruta')})]));
   if (counts.has(previous)) select.value = previous;
   pickDefault();
+  renderHome();
 }
 
 // By default compare your best run with your friends' best, or else with your latest one. A run from the
@@ -126,13 +132,28 @@ function pickDefault() {
   renderRunList();
   compare().catch(err => status(err.message, 'error'));
 }
+// With no run yet, what this is and how to get one; with only one on a circuit, how to have something to compare.
+function runsHint(here) {
+  if (!here.length) {
+    const upload = node('button', {type: 'button', className: 'btn primary small', textContent: T('↥ Subir ruta')});
+    upload.addEventListener('click', () => $('quickUpload').click());
+    return [node('div', {className: 'runs-empty'}, [
+      node('p', {textContent: T('Aquí verás tus bajadas. Sube una ruta (GPX, TCX o FIT) o grábala con el móvil: buscamos en ella los circuitos y guardamos cada bajada que encontremos.')}),
+      node('div', {className: 'action-row'}, [upload,
+        ...(canRecord ? [node('a', {className: 'btn outline small', href: './grabar.html', textContent: T('● Grabar')})] : [])])])];
+  }
+  if (here.length > 1) return [];
+  return [node('p', {className: 'help runs-one'}, [
+    T('Con una bajada ves tus tiempos por sector. Para comparar, sube otra de este circuito o añade a un amigo que baje por aquí.') + ' ',
+    node('a', {href: './social.html', textContent: T('Añadir amigos')})])];
+}
 function renderRunList() {
   const here = runs.filter(r => r.circuit_id === $('circuitSelect').value);
   // Yours first, then each friend's, newest first within each rider.
   const ordered = [...here.filter(r => r.mine !== false),
     ...here.filter(r => r.mine === false).sort((a, b) => a.pilot.localeCompare(b.pilot) || b.started_at.localeCompare(a.started_at))];
   const firstFriend = ordered.find(r => r.mine === false);
-  $('runList').replaceChildren(...ordered.flatMap(r => {
+  $('runList').replaceChildren(...runsHint(here), ...ordered.flatMap(r => {
     const slot = picked.indexOf(r.id);
     const box = node('input', {type: 'checkbox', checked: slot >= 0});
     box.addEventListener('change', () => {
@@ -154,7 +175,11 @@ async function profileOf(id) {
   return profiles.get(id);
 }
 
-async function compare() {
+// keepView: the map stays where it is (a tab drawn again).
+async function compare({keepView = false} = {}) {
+  // Only drawn with Comparar open: the map and the charts need their size (showView draws it then).
+  if ($('compareView').hidden) {stale = true; return;}
+  stale = false;
   const version = ++comparisonVersion;
   const circuit = circuitOf($('circuitSelect').value);
   if (mapSelection?.circuitId !== circuit?.id) mapSelection = null;
@@ -173,7 +198,7 @@ async function compare() {
   loadNotes(circuit).catch(() => {});
   const pts = circuit.points.map(p => [p[0], p[1]]);
   view.add(L.polyline(pts, {color: '#5d7c99', weight: 8, opacity: .45}));
-  view.fit(pts);
+  if (!keepView) view.fit(pts);
   const chosen = picked.map(id => runs.find(r => r.id === id)).filter(Boolean);
   if (!chosen.length) {
     $('segments').replaceChildren(node('p', {className: 'placeholder', textContent: T('Elige bajadas para compararlas.')}));
@@ -230,7 +255,7 @@ async function compare() {
   const worst = data.filter(d => d !== reference).map(d => {
     const lost = segmentTimes(d.profile, gates).map((t, i) => t - referenceTimes[i]);
     const i = lost.indexOf(Math.max(...lost));
-    return T('{run} pierde más en el segmento {n} ({delta})', {run: d.label, n: i + 1, delta: formatDelta(lost[i])});
+    return T('{run} pierde más en el sector {n} ({delta})', {run: d.label, n: i + 1, delta: formatDelta(lost[i])});
   });
   status(worst.length ? worst.join(' · ') + '.' : T('Elige otra bajada para compararla con esta.'), 'success');
 }
@@ -442,7 +467,7 @@ function renderSegments(circuit, data, reference) {
     node('td', {className: 'time', textContent: formatMs(d.run.elapsed_ms) + (d === reference ? '' : ' (' + formatDelta(d.run.elapsed_ms - reference.run.elapsed_ms) + ')')}),
     ...times[n].map((t, i) => node('td', {className: t === best[i] ? 'best' : ''}, [sectorButton(formatMs(t), i)]))]));
   $('segments').replaceChildren(node('table', {className: 'standings'}, [node('thead', {}, [head]), node('tbody', {}, rows)]),
-    node('p', {className: 'help', textContent: T('Pulsa un sector o su tiempo para verlo en amarillo en el mapa. En morado, el mejor tiempo de cada segmento.')}));
+    node('p', {className: 'help', textContent: T('Pulsa un sector o su tiempo para verlo en amarillo en el mapa. En morado, el mejor tiempo de cada sector.')}));
 }
 
 // ---- Your evolution on a circuit: a report of the latest run, the ideal run and the progress ----
@@ -620,6 +645,7 @@ $('noteText').addEventListener('keydown', e => {if (e.key === 'Enter') addNote()
 $('noteText').addEventListener('focus', showNotePlace);
 $('noteHere').addEventListener('click', () => {
   if (linked()) video().pause();
+  openTab('notas');
   showNotePlace();
   $('notesPanel').scrollIntoView({behavior: 'smooth', block: 'center'});
   $('noteText').focus({preventScroll: true});
@@ -671,13 +697,16 @@ function moveMarks() {
   now.style.left = (Math.max(0, Math.min(1, ms / endOf(clip, d))) * 100).toFixed(2) + '%';
 }
 
-// Friends are added and managed in Social (social.mjs); here, who they are and whether a request waits.
+// Friends are added and managed in Social (social.mjs). Here, under your circuits, only a line when a request
+// waits or when you have no friends yet, to go there.
 async function loadFriends() {
   const {friends, incoming} = await shell.api.friends();
-  $('friendsCount').textContent = friends.length ? T('{n} AMIGO(S)', {n: friends.length}) : '';
-  $('friendsNote').textContent = incoming.length ?
-    (incoming.length === 1 ? T('Tienes 1 solicitud de amistad esperando en Social.') : T('Tienes {n} solicitudes de amistad esperando en Social.', {n: incoming.length})) :
-    friends.length ? friends.map(f => f.name).join(', ') : T('Todavía no tienes amigos en la app.');
+  const text = incoming.length ? (incoming.length === 1 ? T('Tienes 1 solicitud de amistad esperando en Social.') :
+    T('Tienes {n} solicitudes de amistad esperando en Social.', {n: incoming.length})) :
+    friends.length ? '' : T('Todavía no tienes amigos en la app.') + ' ' + T('Con ellos podrás comparar tus bajadas con las suyas.');
+  $('friendsNote').hidden = !text;
+  $('friendsNote').replaceChildren(...(text ? [text + ' ',
+    node('a', {href: './social.html', textContent: incoming.length ? T('Ir a Social') : T('Añadir amigos')})] : []));
 }
 
 $('clearMapSelection').addEventListener('click', () => {
@@ -730,7 +759,11 @@ async function loadRoutes() {
     return node('div', {className: 'item'}, [node('span', {}, [node('b', {textContent: r.filename}),
       node('small', {textContent: ' · ' + dateText(r.recorded_at || r.created_at) + ' · ' + (r.distance_m ? km(r.distance_m) + ' · ' : '') +
         (r.runs ? T('{n} bajada(s)', {n: r.runs}) : T('ningún circuito'))})]), remove]);
-  }) : [node('p', {className: 'placeholder', textContent: T('Todavía no has subido rutas.')})]));
+  }) : [node('p', {className: 'placeholder', textContent: T('Todavía no has subido rutas.')})]),
+    // Rides with no run in them: why, and what to do.
+    ...(routes.some(r => !r.runs) ? [node('p', {className: 'help routes-stuck'}, [
+      T('Una ruta con «ningún circuito» no pasa entera por ninguno: hace falta ir de la salida a la meta. Si bajaste por uno que no existe, créalo en Circuitos.') + ' ',
+      node('a', {href: './circuitos.html', textContent: T('Ir a Circuitos')})])] : []));
 }
 
 $('routeFile').addEventListener('change', e => {
@@ -744,62 +777,131 @@ $('routeFile').addEventListener('change', e => {
   }
 });
 let quickUpload = false;
-$('quickUpload').addEventListener('click', () => {quickUpload = true; $('routeFile').click();});
-// «Tus rutas» lives at the end of the side column, under every chart on a phone: this goes straight there.
-$('quickRoutes').addEventListener('click', () => $('routesPanel').scrollIntoView({behavior: 'smooth', block: 'start'}));
+$('quickUpload').addEventListener('click', () => {
+  if (!$('compareView').hidden) showView('home');
+  quickUpload = true;
+  $('routeFile').click();
+});
 let quickVideo = false;
 $('quickVideo').addEventListener('click', () => {quickVideo = true; $('videoFile').click();});
 
-// ---- The charts right under the map, in the order the rider picks with each one's ▲ ▼ (kept on this
-// device). A chart the saved order doesn't know yet goes after the others.
-const CHART_ORDER_KEY = 'dhtrails.chartOrder';
-const chartPanels = $('chartPanels');
-function sortCharts() {
-  const panels = [...chartPanels.children];
-  let saved = [];
-  try {saved = JSON.parse(localStorage.getItem(CHART_ORDER_KEY)) || [];} catch {}
-  if (!Array.isArray(saved)) saved = [];
-  const rank = p => saved.includes(p.dataset.chart) ? saved.indexOf(p.dataset.chart) : saved.length + panels.indexOf(p);
-  panels.sort((a, b) => rank(a) - rank(b)).forEach(p => chartPanels.append(p));
+// ---- Two levels: Mis bajadas, what opens, and Comparar, one circuit at a time (#comparar=<circuit>) ----
+let stale = true;
+function showView(which, {push = true} = {}) {
+  const comparing = which === 'compare', moved = $('compareView').hidden === comparing;
+  $('homeView').hidden = comparing;
+  $('compareView').hidden = !comparing;
+  const hash = comparing ? '#comparar=' + $('circuitSelect').value : '';
+  if (push && location.hash !== hash) history.pushState(comparing ? {view: 'compare'} : null, '', location.pathname + hash);
+  if (moved) window.scrollTo(0, 0);
+  if (!comparing) return;
+  view.map.invalidateSize();
+  showTabs();
 }
-function markChartEnds() {
-  const panels = [...chartPanels.children];
-  panels.forEach((p, i) => {
-    p.querySelector('[data-move="-1"]').disabled = i === 0;
-    p.querySelector('[data-move="1"]').disabled = i === panels.length - 1;
-  });
+// Comparar for a circuit. With a run (your latest one, or one from the board), that run beside your best other
+// one; the same circuit again keeps the runs you picked there. false: no runs on that circuit.
+function openCompare(circuitId, runId = null, {push = true} = {}) {
+  const select = $('circuitSelect');
+  if (!circuitId || ![...select.options].some(o => o.value === circuitId)) return false;
+  const again = select.value === circuitId && !runId && picked.length;
+  select.value = circuitId;
+  showView('compare', {push});
+  if (!again) {wantedRun = runId; pickDefault();}
+  else if (stale) compare().catch(err => status(err.message, 'error'));
+  return true;
 }
-function moveChart(panel, step, button) {
-  const other = step < 0 ? panel.previousElementSibling : panel.nextElementSibling;
-  if (!other) return;
-  chartPanels.insertBefore(step < 0 ? panel : other, step < 0 ? other : panel);
-  try {localStorage.setItem(CHART_ORDER_KEY, JSON.stringify([...chartPanels.children].map(p => p.dataset.chart)));} catch {}
-  markChartEnds();
-  // The chart stays under the finger: the focus on its button, or on the other one at the top or the bottom.
-  (button.disabled ? button.parentElement.querySelector('button:not(:disabled)') : button)?.focus({preventScroll: true});
-  panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+// The address says what is open: back and forward go between Mis bajadas and Comparar.
+function route() {
+  const asked = location.hash.match(/^#comparar=(.+)$/)?.[1];
+  if (asked && openCompare(decodeURIComponent(asked), null, {push: false})) return;
+  showView('home', {push: false});
+  // From Grabar, after saving a ride with no complete run (#rutas), and from «Subir ruta» in the menu (#subir).
+  const target = {'#rutas': 'routesPanel', '#subir': 'uploadPanel'}[location.hash];
+  if (target) $(target).scrollIntoView({block: 'start'});
 }
-for (const panel of chartPanels.children) {
-  const title = panel.querySelector('.panel-title');
-  let actions = title.querySelector('.title-actions');
-  if (!actions) {
-    actions = node('span', {className: 'title-actions'});
-    const caps = title.querySelector('.caps');
-    if (caps) actions.append(caps);
-    title.append(actions);
+window.addEventListener('popstate', () => {if (shell?.me) route();});
+// Back to Mis bajadas: the step back in the history when Comparar was opened from it.
+$('backHome').addEventListener('click', () => history.state?.view === 'compare' ? history.back() : showView('home'));
+
+// Mis bajadas: your latest run against your best and your place, and your circuits, each opening Comparar.
+function renderHome() {
+  const {latest, circuits} = homeSummary(runs, records);
+  const nameOf = c => circuitOf(c.id)?.name || c.name;
+  $('lastRunPanel').hidden = !latest;
+  if (latest) {
+    const here = circuits.find(c => c.id === latest.circuit_id);
+    const report = runReport(latest, runs.filter(r => r.mine !== false && r.circuit_id === latest.circuit_id && r.started_at));
+    const open = node('button', {type: 'button', className: 'btn primary small', textContent: T('Comparar')});
+    open.addEventListener('click', () => openCompare(latest.circuit_id, latest.id));
+    $('lastRunWhen').textContent = when(latest.started_at);
+    $('lastRun').replaceChildren(
+      node('p', {className: 'last-run'}, [node('b', {textContent: formatMs(latest.elapsed_ms)}), node('span', {textContent: nameOf(here)})]),
+      node('p', {className: 'last-vs', textContent: !report.best ? T('Tu primera bajada en este circuito.') :
+        report.record ? T('¡Tu mejor tiempo! {delta} frente a tu mejor anterior.', {delta: formatDelta(report.vsBest)}) :
+        T('{delta} sobre tu mejor, del {day}.', {delta: formatDelta(report.vsBest), day: day(report.best.started_at)})}),
+      ...(here.place ? [node('p', {className: 'last-place', textContent: T('Puesto {place} de {n} en los récords del circuito.',
+        {place: ordinal(here.place.rank), n: here.place.riders})})] : []),
+      node('div', {className: 'action-row'}, [open]));
   }
-  const buttons = node('span', {className: 'order-btns'});
-  for (const [step, mark, label] of [[-1, '▲', T('Subir esta gráfica')], [1, '▼', T('Bajar esta gráfica')]]) {
-    const b = node('button', {type: 'button', className: 'order-btn', textContent: mark, title: label});
-    b.dataset.move = step;
-    b.setAttribute('aria-label', label);
-    b.addEventListener('click', () => moveChart(panel, step, b));
-    buttons.append(b);
-  }
-  actions.append(buttons);
+  $('circuitsCount').textContent = circuits.length ? T('{n} CIRCUITO(S)', {n: circuits.length}) : '';
+  $('myCircuits').replaceChildren(...(circuits.length ? circuits.map(c => {
+    const facts = [c.mine ? T('{n} bajada(s)', {n: c.mine}) : '', c.best ? T('mejor {time}', {time: formatMs(c.best)}) : '',
+      c.place ? T('puesto {place} de {n}', {place: ordinal(c.place.rank), n: c.place.riders}) : '',
+      c.friends ? T('{n} de amigos', {n: c.friends}) : ''].filter(Boolean);
+    const row = node('button', {type: 'button', className: 'circuit-row'}, [
+      node('span', {className: 'circuit-row-text'}, [node('b', {textContent: nameOf(c)}), node('small', {textContent: facts.join(' · ')})]),
+      node('span', {className: 'circuit-row-go', textContent: T('Comparar') + ' ›'})]);
+    row.addEventListener('click', () => openCompare(c.id));
+    return row;
+  }) : [node('div', {className: 'runs-empty'}, [node('p', {textContent:
+    T('Aquí verás tus bajadas. Sube una ruta (GPX, TCX o FIT) o grábala con el móvil: buscamos en ella los circuitos y guardamos cada bajada que encontremos.')})])]));
 }
-sortCharts();
-markChartEnds();
+
+// ---- Comparar's tabs: one at a time on a phone, the last two side by side on a computer (kept on this device) ----
+const TABS_KEY = 'dhtrails.compareTabs';
+const tabButtons = [...$('chartTabs').querySelectorAll('[data-tab]')];
+const tabPages = [...$('chartPanels').querySelectorAll('.tab-page')];
+const twoTabs = window.matchMedia('(min-width: 1100px)');
+let openTabs = [];
+try {openTabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => tabButtons.some(b => b.dataset.tab === t));} catch {}
+for (const t of ['tiempo', 'velocidad']) if (openTabs.length < 2 && !openTabs.includes(t)) openTabs.push(t);
+const shownTabs = () => openTabs.slice(0, twoTabs.matches ? 2 : 1);
+function showTabs() {
+  const shown = shownTabs();
+  for (const b of tabButtons) {
+    b.setAttribute('aria-selected', String(shown.includes(b.dataset.tab)));
+    b.tabIndex = b.dataset.tab === shown[0] ? 0 : -1;
+  }
+  for (const page of tabPages) page.hidden = !shown.includes(page.dataset.tab);
+  $('chartPanels').classList.toggle('two', shown.length > 1);
+}
+function openTab(name) {
+  const before = shownTabs().sort().join();
+  openTabs = [name, ...openTabs.filter(t => t !== name)].slice(0, 2);
+  try {localStorage.setItem(TABS_KEY, JSON.stringify(openTabs));} catch {}
+  showTabs();
+  // A chart drawn while its tab was hidden has no width of its own: drawn again, the map where it is.
+  if (shownTabs().sort().join() !== before) compare({keepView: true}).catch(err => status(err.message, 'error'));
+}
+for (const b of tabButtons) {
+  b.id = 'tab-' + b.dataset.tab;
+  b.setAttribute('aria-controls', 'page-' + b.dataset.tab);
+  b.addEventListener('click', () => openTab(b.dataset.tab));
+}
+for (const page of tabPages) {
+  page.id = 'page-' + page.dataset.tab;
+  page.setAttribute('aria-labelledby', 'tab-' + page.dataset.tab);
+}
+$('chartTabs').addEventListener('keydown', event => {
+  const i = tabButtons.indexOf(document.activeElement), keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  if (i < 0 || !keys.includes(event.key)) return;
+  event.preventDefault();
+  const n = tabButtons.length;
+  const next = tabButtons[{Home: 0, End: n - 1, ArrowLeft: (i + n - 1) % n, ArrowRight: (i + 1) % n}[event.key]];
+  next.focus();
+  openTab(next.dataset.tab);
+});
+showTabs();
 $('analyze').addEventListener('click', async () => {
   const file = $('routeFile').files[0];
   if (!file) return status(T('Elige primero un archivo GPX o TCX.'), 'error');
@@ -810,7 +912,7 @@ $('analyze').addEventListener('click', async () => {
     const result = await shell.api.uploadTrainingRoute(await asGpsFile(file));
     $('found').replaceChildren(...(result.found.length ? result.found.map(f => {
       const see = node('button', {type: 'button', className: 'btn outline small', textContent: T('Comparar')});
-      see.addEventListener('click', () => loadRuns(f.circuit_id).catch(err => status(err.message, 'error')));
+      see.addEventListener('click', () => openCompare(f.circuit_id));
       return node('div', {className: 'item'}, [node('span', {}, [node('b', {textContent: f.circuit_name}),
         node('small', {textContent: ' · ' + T('{n} bajada(s)', {n: f.runs})})]), see]);
     }) : []), ...(result.skipped || []).map(s => node('p', {className: 'placeholder', textContent: skippedMessage(s)})),
@@ -827,7 +929,10 @@ $('analyze').addEventListener('click', async () => {
   } catch (err) {status(T('No se pudo analizar la ruta: {error}', {error: err.message}), 'error');}
   finally {btn.disabled = false;}
 });
-$('circuitSelect').addEventListener('change', pickDefault);
+$('circuitSelect').addEventListener('change', () => {
+  history.replaceState(history.state, '', location.pathname + '#comparar=' + $('circuitSelect').value);
+  pickDefault();
+});
 $('loginButton').addEventListener('click', () => shell.askLogin(T('Entra o crea tu cuenta para guardar tus rutas.')));
 // ---- GoPro video, played from the rider's own device and kept in step with the map and charts ----
 let clip = null, clipB = null, referenceId = null;
@@ -1693,6 +1798,7 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => {
     // Only a new width: on a phone, scrolling hides and shows the address bar and changes the height.
     if (window.innerWidth !== fittedWidth) fitVideo();
+    showTabs();
     compare().catch(() => {});
   }, 250);
 });
@@ -1710,8 +1816,14 @@ async function start() {
   };
   shell.onUser(() => show().catch(err => status(err.message, 'error')));
   await show();
-  // From Grabar, after saving a ride with no complete run: the list where that ride now is.
-  if (location.hash === '#rutas' && shell.me) $('routesPanel').scrollIntoView({block: 'start'});
+  if (shell.me) {
+    // From the board (?bajada=<id>): that run in Comparar. The address keeps its circuit, not the run.
+    const asked = new URLSearchParams(location.search).get('bajada'), run = asked && runs.find(r => r.id === asked);
+    if (run) {
+      history.replaceState(null, '', location.pathname + '#comparar=' + run.circuit_id);
+      openCompare(run.circuit_id, run.id, {push: false});
+    } else route();
+  }
   await receiveShared();
 }
 // A route shared from another app on the phone: ready to upload with one tap, here or to an open
@@ -1725,9 +1837,9 @@ async function receiveShared() {
     T('No ha llegado ningún archivo. Vuelve a compartirlo, o elígelo con «Importar GPX / TCX».')}));
   const open = shell.me ? (await shell.api.tournaments().catch(() => [])).filter(t => t.state === 'activo') : [];
   box.prepend(node('p', {className: 'status success', textContent: T('Has compartido {file}.', {file: shared.file.name}) + ' ' + (!shell.me ?
-    T('Entra con tu cuenta para subirla.') : open.length ? T('Pulsa «Buscar circuitos» para subirla a tus entrenamientos, o envíala al time trial:') :
+    T('Entra con tu cuenta para subirla.') : open.length ? T('Pulsa «Buscar circuitos» para subirla a tus entrenamientos, o envíala al torneo:') :
     T('Pulsa «Buscar circuitos» para subirla a tus entrenamientos.'))}),
-    ...open.slice(0, 1).map(t => node('a', {className: 'btn outline small', href: './index.html?compartido', textContent: T('Enviar al time trial «{name}»', {name: t.name})})));
+    ...open.slice(0, 1).map(t => node('a', {className: 'btn outline small', href: './index.html?compartido', textContent: T('Enviar al torneo «{name}»', {name: t.name})})));
   (shell.me ? $('analyze') : box).scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 start().catch(err => status('Error: ' + err.message, 'error'));
