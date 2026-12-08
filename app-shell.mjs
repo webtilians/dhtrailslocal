@@ -16,11 +16,12 @@ export function say(el, message, type = '') {
 // iPhone and iPad (an iPad says it is a Mac, but a Mac has no touch screen).
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // Inside the app for Android or iPhone (Capacitor) there is nothing to install.
-const INSTALLED = !!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.('(display-mode: standalone)').matches ||
-  navigator.standalone === true;
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const INSTALLED = NATIVE || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // The board, time trial, training, recording, social (friends and groups) and circuits are for everyone (riders draw the circuits of their
-// area too); tournaments only for the organization.
+// area too); tournaments only for the organization. The page to download the app for Android or iPhone, everywhere but in the app itself
+// (installed from the browser it is still the web: the app records with the screen off).
 const TABS = [
   {href: './tablon.html', label: T('Tablón'), page: 'tablon'},
   {href: './index.html', label: T('Time trial'), page: 'timetrial'},
@@ -30,6 +31,7 @@ const TABS = [
   {href: './records.html', label: T('Récords'), page: 'records'},
   {href: './circuitos.html', label: T('Circuitos'), page: 'circuitos'},
   {href: './torneos.html', label: T('Torneos'), page: 'torneos', admin: true},
+  {href: './app.html', label: T('Descargar la app'), page: 'app', web: true},
 ];
 
 export async function startShell(page) {
@@ -76,7 +78,7 @@ export async function startShell(page) {
   document.body.append(dialog);
 
   const draw = () => {
-    tabs.replaceChildren(...TABS.filter(t => !t.admin || shell.me?.organizer).map(t => {
+    tabs.replaceChildren(...TABS.filter(t => (!t.admin || shell.me?.organizer) && !(t.web && NATIVE)).map(t => {
       const link = node('a', {href: t.href, textContent: t.label, className: t.page === page ? 'selected' : ''});
       if (t.page === 'social' && shell.pending) {
         link.append(node('em', {className: 'nav-badge', textContent: String(shell.pending)}));

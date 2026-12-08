@@ -916,6 +916,7 @@ async function linkVideo() {
     $('secondVideo').hidden = false;
     $('videoTools').hidden = false;
     renderMarks();
+    renderMoments();
     return videoSay(T('El vídeo es del {date} ({length}) y no tienes ninguna bajada de ese momento. Sube la ruta de tu reloj de ese día, o usa ' +
       'el GPS de la propia GoPro: lo subimos como una ruta de entrenamiento y, si sigue un circuito, aparece la bajada.', {date: madrid(t.lag * 1000), length: clock(t.seconds)}));
   }
@@ -960,6 +961,7 @@ async function linkVideo() {
 // Stops, hard braking, shocks and jumps of the run in the video, from the camera's own sensors.
 function renderMoments() {
   const d = linked(), box = $('videoMoments');
+  $('videoPanel').hidden = !clip || !d;
   if (!clip || !d) return box.replaceChildren();
   const gps = clip.gps?.ok !== false;
   const all = videoMoments(clip.telemetry, clip.start, clip.start + d.run.elapsed_ms / 1000, {gps});
@@ -1246,7 +1248,7 @@ async function linkSecond() {
       'tiempo ni velocidad: ponlos los dos en el mismo punto (la salida, o una curva o una piedra que se reconozca) con los botones ' +
       'de cada uno y dale a ▶ Reproducir. Arrancan a la vez y cada uno sigue a su ritmo.') +
       (linked() ? ' ' + T('El mapa y la información siguen al vídeo 1.') : ''), 'success');
-    else sayB((!t ? T('Este vídeo no lleva la telemetría de una GoPro.') : !t.good ? T('Este vídeo no tiene señal GPS.') :
+    else sayB((!t?.good ? noGpsReason(t) :
       !a ? T('El vídeo 1 no está enlazado con ninguna bajada.') : T('En este vídeo no hay otra bajada de {circuit}, tuya ni de tus amigos.', {circuit: a.run.circuit_name})) +
       ' ' + T('Puedes verlos juntos igual: ponlos en el mismo punto con sus barras y dale a ▶.'), 'warning');
     hudSecond();
@@ -1297,6 +1299,7 @@ function dropSecond() {
   $('pairGap').hidden = true;
   markLeader();
   $('mapDuo').classList.remove('two');
+  $('videoPickB').textContent = T('Comparar con otro vídeo');
   $('videoNameB').textContent = T('Otra bajada del mismo circuito: tuya de otro día o de un amigo que te pase su vídeo');
   fitVideo();
 }
@@ -1304,6 +1307,16 @@ function dropSecond() {
 async function readTelemetry(file) {
   try {return await readGoproTelemetry(file);}
   catch {return null;}
+}
+// Why a video's own GPS can't put it on a run. A GoPro whose GPS is on writes its points even before it
+// finds the satellites, all without a fix and at the last place it knew (a HERO13 on 05/12/2026: 1534
+// points, none with a fix); with the GPS off, or a camera without one, there are no points at all.
+function noGpsReason(t) {
+  if (!t) return T('Este vídeo no lleva la telemetría de una GoPro.');
+  if (!t.points.length) return T('Este vídeo no lleva GPS: puede que el GPS de la cámara estuviera apagado en sus ajustes.');
+  if (!t.points.some(p => p.fix >= 2)) return T('La GoPro no llegó a coger satélites en este vídeo: sus {n} puntos de GPS no tienen señal. ' +
+    'La próxima vez enciéndela unos minutos antes de grabar, al aire libre, para que encuentre el GPS.', {n: t.points.length.toLocaleString(locale)});
+  return T('Este vídeo no tiene señal GPS.');
 }
 $('videoFileB').addEventListener('change', async e => {
   const file = e.target.files[0];
@@ -1315,6 +1328,7 @@ $('videoFileB').addEventListener('change', async e => {
     dropYoutube();
     if (clipB?.url) URL.revokeObjectURL(clipB.url);
     clipB = {file, name: file.name, telemetry, url: URL.createObjectURL(file), runId: null, start: 0};
+    $('videoPickB').textContent = T('Cambiar el vídeo 2');
     videoB().src = clipB.url;
     await linkSecond();
     $('mapDuo').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -1339,6 +1353,7 @@ $('youtubeForm').addEventListener('submit', async event => {
     listenSecond(youtube);
     clipB = {youtube: link.id, name: youtube.title || 'YouTube', telemetry: null, url: 'https://youtu.be/' + link.id, runId: null, start: 0};
     $('videoNameB').textContent = 'YouTube · ' + (youtube.title || link.id);
+    $('videoPickB').textContent = T('Cambiar el vídeo 2');
     $('youtubeUrl').value = '';
     await linkSecond();
     $('mapDuo').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -1580,11 +1595,11 @@ async function uploadGoproGps() {
 $('videoFile').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
-  // Chosen from «▶ Vídeo» at the top: the page goes to the video panel while the video is read (and stays
-  // there if it can't be used, to show why); once it is ready, to the map.
+  // Chosen from «▶ Vídeo» at the top: the page goes to the video bar under the map while the video is read
+  // (and stays there if it can't be used, to show why); once it is ready, to the map.
   if (quickVideo) {
     quickVideo = false;
-    $('videoFile').closest('.panel').scrollIntoView({behavior: 'smooth', block: 'start'});
+    $('videoBar').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   }
   $('videoName').textContent = file.name + ' · ' + dec(file.size / 1e9) + ' GB';
   videoSay(T('Leyendo la telemetría de {file}…', {file: file.name}));
@@ -1593,18 +1608,18 @@ $('videoFile').addEventListener('change', async e => {
     if (clip?.url) URL.revokeObjectURL(clip.url);
     clip = {file, name: file.name, telemetry, url: URL.createObjectURL(file), runId: null, start: 0};
     $('videoTag').textContent = (telemetry?.camera || T('VÍDEO')).toUpperCase();
+    $('videoPick').textContent = T('Cambiar el vídeo');
     video().src = clip.url;
-    $('videoBox').hidden = false;
     dockVideo();
     if (telemetry?.good) await linkVideo();
     else {
       clip.runId = null;
       $('secondVideo').hidden = false;
       $('videoTools').hidden = false;
-      $('videoMoments').replaceChildren();
+      renderMoments();
       renderMarks();
-      videoSay((telemetry ? T('Este vídeo no tiene señal GPS') : T('Este vídeo no lleva la telemetría de una GoPro')) +
-        T(': no se puede enlazar con una bajada. Puedes verlo y compararlo con otro sincronizándolos a mano.'), 'warning');
+      videoSay(noGpsReason(telemetry) + ' ' + T('Sin GPS no se puede enlazar con una bajada, pero puedes verlo y compararlo con otro ' +
+        'sincronizándolos a mano.'), 'warning');
       syncVideo();
     }
     $('mapDuo').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -1627,8 +1642,9 @@ function fitVideo() {
   fittedWidth = window.innerWidth;
   const shape = el => el.videoWidth && el.videoHeight ? el.videoWidth / el.videoHeight : 16 / 9;
   const ratio = shape(v), two = duo.classList.contains('two'), other = two ? shape(videoB()) : 0, width = duo.clientWidth, hud = 36;
-  // Room below for the replay bar and the video tools.
-  const phone = width < 700, height = Math.max(phone ? 260 : 340, Math.min(phone ? 560 : 860, window.innerHeight - 215));
+  // Room below for the buttons that choose the videos, the replay bar and the video tools.
+  const picks = $('videoBar').querySelector('.video-pick').offsetHeight;
+  const phone = width < 700, height = Math.max(phone ? 260 : 340, Math.min(phone ? 560 : 860, window.innerHeight - 215 - picks));
   // Two videos: beside the map when they are vertical on a wide screen; else both on top, the map below.
   const stacked = two ? phone || (ratio > 1 && other > 1) : phone && ratio > 1;
   let dock, dock2 = 0, map;
